@@ -9,6 +9,8 @@ void main() {
       expect(MoneyUtils.tryParseToMinorUnits('1,250.75'), 125075);
       expect(MoneyUtils.format(10000), 'Rs. 100');
       expect(MoneyUtils.format(10050, forceDecimals: true), 'Rs. 100.50');
+      expect(MoneyUtils.format(24960), 'Rs. 249.60');
+      expect(MoneyUtils.format(-24960), 'Rs. -249.60');
       expect(MoneyUtils.calculateTaxFromBps(10000, 1300), 1300);
     });
   });

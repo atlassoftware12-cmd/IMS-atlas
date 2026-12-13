@@ -53,8 +53,9 @@ class ProductDetailPage extends StatelessWidget {
         }
       },
       builder: (context, state) {
-        final product =
-            state.products.where((p) => p.id == productId).firstOrNull;
+        final product = state.products
+            .where((p) => p.id == productId)
+            .firstOrNull;
 
         if (product == null) {
           return Scaffold(
@@ -69,16 +70,16 @@ class ProductDetailPage extends StatelessWidget {
 
         final createdDate =
             DateTime.tryParse(product.createdAt)?.formattedDateTime ??
-                product.createdAt;
+            product.createdAt;
         final updatedDate =
             DateTime.tryParse(product.updatedAt)?.formattedDateTime ??
-                product.updatedAt;
+            product.updatedAt;
 
         final stockColor = product.isOutOfStock
             ? AppColors.danger
             : product.isLowStock
-                ? AppColors.warning
-                : AppColors.success;
+            ? AppColors.warning
+            : context.palette.textPrimary;
 
         return Scaffold(
           appBar: AppBar(
@@ -87,8 +88,7 @@ class ProductDetailPage extends StatelessWidget {
               IconButton(
                 tooltip: 'Edit product',
                 icon: const Icon(Icons.edit_outlined),
-                onPressed: () =>
-                    context.push(AppRoutes.productEdit(productId)),
+                onPressed: () => context.push(AppRoutes.productEdit(productId)),
               ),
               IconButton(
                 tooltip: 'Delete product',
@@ -121,8 +121,7 @@ class ProductDetailPage extends StatelessWidget {
                             ),
                           ),
                           Chip(
-                            backgroundColor:
-                                stockColor.withValues(alpha: 0.12),
+                            backgroundColor: stockColor.withValues(alpha: 0.12),
                             label: Text(
                               'Stock: ${product.stockQuantity} ${product.unit}',
                               style: TextStyle(
@@ -141,10 +140,7 @@ class ProductDetailPage extends StatelessWidget {
               Card(
                 child: Column(
                   children: [
-                    _DetailTile(
-                      label: 'Product ID',
-                      value: '#${product.id}',
-                    ),
+                    _DetailTile(label: 'Product ID', value: '#${product.id}'),
                     const Divider(height: 1),
                     _DetailTile(
                       label: 'SKU',
@@ -156,10 +152,7 @@ class ProductDetailPage extends StatelessWidget {
                       value: product.barcode ?? 'No barcode assigned',
                     ),
                     const Divider(height: 1),
-                    _DetailTile(
-                      label: 'Brand',
-                      value: product.brand ?? '—',
-                    ),
+                    _DetailTile(label: 'Brand', value: product.brand ?? '—'),
                     const Divider(height: 1),
                     _DetailTile(
                       label: 'Purchase Price',

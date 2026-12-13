@@ -1,10 +1,13 @@
+import 'package:atlasims/core/theme/app_colors.dart';
+import 'package:atlasims/core/theme/app_theme.dart';
 import 'package:atlasims/core/theme/app_typography.dart';
 import 'package:atlasims/core/utils/money_utils.dart';
 import 'package:atlasims/core/widgets/single_input_dialog.dart';
 import 'package:atlasims/features/pos/model/cart_item_model.dart';
 import 'package:flutter/material.dart';
 
-/// Supermarket-style billing table for active POS cart items.
+/// Lines of the current sale: name and unit price, a quantity stepper,
+/// and the line total. Newest items stay at the bottom like a receipt.
 class PosCartTable extends StatelessWidget {
   const PosCartTable({
     super.key,
@@ -25,8 +28,8 @@ class PosCartTable extends StatelessWidget {
   ) async {
     final raw = await showSingleInputDialog(
       context,
-      title: 'Quantity: ${item.product.name}',
-      labelText: 'Quantity (Available: ${item.product.stockQuantity})',
+      title: item.product.name,
+      labelText: 'Quantity (${item.product.stockQuantity} in stock)',
       initialValue: '${item.quantity}',
       keyboardType: TextInputType.number,
     );
@@ -41,24 +44,22 @@ class PosCartTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final palette = context.palette;
+
     if (items.isEmpty) {
       return Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppSpace.xl),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                Icons.shopping_cart_outlined,
-                size: 44,
-                color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
-              ),
-              const SizedBox(height: 8),
-              Text('Cart is empty', style: theme.textTheme.titleMedium),
-              const SizedBox(height: 4),
+              Icon(Icons.barcode_reader, size: 28, color: palette.textTertiary),
+              const SizedBox(height: AppSpace.md),
+              Text('No items yet', style: theme.textTheme.titleSmall),
+              const SizedBox(height: AppSpace.xs),
               Text(
-                'Scan a barcode or tap a product to start billing.',
-                style: theme.textTheme.bodyMedium,
+                'Scan a barcode or pick a product to start.',
+                style: theme.textTheme.bodySmall,
                 textAlign: TextAlign.center,
               ),
             ],
@@ -67,171 +68,138 @@ class PosCartTable extends StatelessWidget {
       );
     }
 
-    return Column(
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
+    return ListView.separated(
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
+      itemCount: items.length,
+      separatorBuilder: (_, _) => Divider(
+        indent: AppSpace.lg,
+        endIndent: AppSpace.lg,
+        color: palette.border,
+      ),
+      itemBuilder: (context, index) {
+        final item = items[index];
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.lg,
+            AppSpace.md,
+            AppSpace.xs,
+            AppSpace.md,
+          ),
           child: Row(
             children: [
               Expanded(
-                flex: 4,
-                child: Text('Product', style: theme.textTheme.labelLarge),
-              ),
-              Expanded(
-                flex: 2,
-                child: Text(
-                  'Price',
-                  textAlign: TextAlign.right,
-                  style: theme.textTheme.labelLarge,
-                ),
-              ),
-              const SizedBox(width: 8),
-              SizedBox(
-                width: 108,
-                child: Text(
-                  'Qty',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.labelLarge,
-                ),
-              ),
-              Expanded(
-                flex: 2,
-                child: Text(
-                  'Total',
-                  textAlign: TextAlign.right,
-                  style: theme.textTheme.labelLarge,
-                ),
-              ),
-              const SizedBox(width: 36),
-            ],
-          ),
-        ),
-        const Divider(height: 1),
-        Expanded(
-          child: ListView.separated(
-            itemCount: items.length,
-            separatorBuilder: (_, _) => const Divider(height: 1),
-            itemBuilder: (context, index) {
-              final item = items[index];
-              return Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      flex: 4,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            item.product.name,
-                            style: theme.textTheme.bodyLarge?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          Text(
-                            'Stock: ${item.product.stockQuantity} ${item.product.unit}',
-                            style: theme.textTheme.labelSmall,
-                          ),
-                        ],
-                      ),
+                    Text(
+                      item.product.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall,
                     ),
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        MoneyUtils.format(
-                          item.unitPriceMinor,
-                          currencySymbol: currencySymbol,
-                        ),
-                        textAlign: TextAlign.right,
-                        style: AppTypography.tabular(theme.textTheme.bodyMedium),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    SizedBox(
-                      width: 108,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          IconButton(
-                            visualDensity: VisualDensity.compact,
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(
-                              minWidth: 30,
-                              minHeight: 30,
-                            ),
-                            icon: const Icon(Icons.remove_circle_outline, size: 20),
-                            onPressed: () => onQuantityChanged(
-                              item.productId,
-                              item.quantity - 1,
-                            ),
-                          ),
-                          InkWell(
-                            onTap: () => _editQuantityDialog(context, item),
-                            borderRadius: BorderRadius.circular(6),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 4,
-                              ),
-                              child: Text(
-                                '${item.quantity}',
-                                style: AppTypography.tabular(
-                                  theme.textTheme.titleMedium,
-                                ),
-                              ),
-                            ),
-                          ),
-                          IconButton(
-                            visualDensity: VisualDensity.compact,
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(
-                              minWidth: 30,
-                              minHeight: 30,
-                            ),
-                            icon: const Icon(Icons.add_circle_outline, size: 20),
-                            onPressed: () => onQuantityChanged(
-                              item.productId,
-                              item.quantity + 1,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        MoneyUtils.format(
-                          item.lineTotalMinor,
-                          currencySymbol: currencySymbol,
-                        ),
-                        textAlign: TextAlign.right,
-                        style: AppTypography.tabular(theme.textTheme.labelLarge),
-                      ),
-                    ),
-                    SizedBox(
-                      width: 36,
-                      child: IconButton(
-                        visualDensity: VisualDensity.compact,
-                        tooltip: 'Remove item',
-                        icon: Icon(
-                          Icons.delete_outline,
-                          size: 20,
-                          color: theme.colorScheme.error,
-                        ),
-                        onPressed: () => onRemoveItem(item.productId),
-                      ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${MoneyUtils.format(item.unitPriceMinor, currencySymbol: currencySymbol)} each',
+                      style: AppTypography.tabular(theme.textTheme.labelSmall),
                     ),
                   ],
                 ),
-              );
-            },
+              ),
+              const SizedBox(width: AppSpace.sm),
+              _QuantityStepper(
+                quantity: item.quantity,
+                onDecrement: () =>
+                    onQuantityChanged(item.productId, item.quantity - 1),
+                onIncrement: () =>
+                    onQuantityChanged(item.productId, item.quantity + 1),
+                onEdit: () => _editQuantityDialog(context, item),
+              ),
+              SizedBox(
+                width: 92,
+                child: Text(
+                  MoneyUtils.format(
+                    item.lineTotalMinor,
+                    currencySymbol: currencySymbol,
+                  ),
+                  textAlign: TextAlign.right,
+                  maxLines: 1,
+                  style: AppTypography.tabular(theme.textTheme.titleSmall),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Remove ${item.product.name}',
+                visualDensity: VisualDensity.compact,
+                icon: Icon(
+                  Icons.close_rounded,
+                  size: 16,
+                  color: palette.textTertiary,
+                ),
+                onPressed: () => onRemoveItem(item.productId),
+              ),
+            ],
           ),
+        );
+      },
+    );
+  }
+}
+
+class _QuantityStepper extends StatelessWidget {
+  const _QuantityStepper({
+    required this.quantity,
+    required this.onDecrement,
+    required this.onIncrement,
+    required this.onEdit,
+  });
+
+  final int quantity;
+  final VoidCallback onDecrement;
+  final VoidCallback onIncrement;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final theme = Theme.of(context);
+
+    Widget button(IconData icon, String tip, VoidCallback onTap) => Tooltip(
+      message: tip,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppSpace.radiusSm),
+        child: SizedBox(
+          width: 30,
+          height: 30,
+          child: Icon(icon, size: 16, color: palette.textSecondary),
         ),
-      ],
+      ),
+    );
+
+    return Container(
+      decoration: BoxDecoration(
+        border: Border.all(color: palette.borderStrong),
+        borderRadius: BorderRadius.circular(AppSpace.radius),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          button(Icons.remove_rounded, 'Decrease', onDecrement),
+          InkWell(
+            onTap: onEdit,
+            child: SizedBox(
+              width: 30,
+              height: 30,
+              child: Center(
+                child: Text(
+                  '$quantity',
+                  style: AppTypography.tabular(theme.textTheme.labelLarge),
+                ),
+              ),
+            ),
+          ),
+          button(Icons.add_rounded, 'Increase', onIncrement),
+        ],
+      ),
     );
   }
 }

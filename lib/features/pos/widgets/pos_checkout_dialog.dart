@@ -1,3 +1,5 @@
+import 'package:atlasims/core/theme/app_colors.dart';
+import 'package:atlasims/core/theme/app_theme.dart';
 import 'package:atlasims/core/theme/app_typography.dart';
 import 'package:atlasims/core/utils/money_utils.dart';
 import 'package:atlasims/features/pos/model/sale_model.dart';
@@ -68,7 +70,19 @@ class _PosCheckoutDialogState extends State<_PosCheckoutDialog> {
     super.dispose();
   }
 
-  int get _paidMinor => MoneyUtils.tryParseToMinorUnits(_paidController.text) ?? 0;
+  /// Exact amount plus the next round note values above it (100/500/1000).
+  List<int> _quickCashOptions() {
+    final total = widget.grandTotalMinor;
+    final options = <int>{total};
+    for (final step in const [10000, 50000, 100000]) {
+      final rounded = ((total + step - 1) ~/ step) * step;
+      if (rounded > total) options.add(rounded);
+    }
+    return options.toList()..sort();
+  }
+
+  int get _paidMinor =>
+      MoneyUtils.tryParseToMinorUnits(_paidController.text) ?? 0;
 
   int get _changeMinor => _paidMinor > widget.grandTotalMinor
       ? _paidMinor - widget.grandTotalMinor
@@ -78,7 +92,7 @@ class _PosCheckoutDialogState extends State<_PosCheckoutDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return AlertDialog(
-      title: const Text('Complete Payment'),
+      title: const Text('Take payment'),
       content: SizedBox(
         width: 400,
         child: Form(
@@ -89,15 +103,18 @@ class _PosCheckoutDialogState extends State<_PosCheckoutDialog> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpace.lg,
+                    vertical: AppSpace.md,
+                  ),
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.secondaryContainer,
-                    borderRadius: BorderRadius.circular(10),
+                    color: context.palette.subtle,
+                    borderRadius: BorderRadius.circular(AppSpace.radius),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Grand Total', style: theme.textTheme.titleMedium),
+                      Text('Total due', style: theme.textTheme.bodyMedium),
                       Text(
                         MoneyUtils.format(
                           widget.grandTotalMinor,
@@ -111,29 +128,31 @@ class _PosCheckoutDialogState extends State<_PosCheckoutDialog> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                DropdownButtonFormField<PaymentMethod>(
-                  initialValue: _paymentMethod,
-                  decoration: const InputDecoration(labelText: 'Payment Method'),
-                  items: [
+                SegmentedButton<PaymentMethod>(
+                  showSelectedIcon: false,
+                  segments: [
                     for (final method in PaymentMethod.values)
-                      DropdownMenuItem(
+                      ButtonSegment(
                         value: method,
-                        child: Text(method.label),
+                        label: Text(
+                          method == PaymentMethod.qr ? 'QR' : method.label,
+                        ),
                       ),
                   ],
-                  onChanged: (value) {
-                    if (value != null) {
-                      setState(() => _paymentMethod = value);
-                    }
+                  selected: {_paymentMethod},
+                  onSelectionChanged: (value) {
+                    setState(() => _paymentMethod = value.first);
+                    _formKey.currentState?.validate();
                   },
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _paidController,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   decoration: InputDecoration(
-                    labelText: 'Amount Paid (${widget.currencySymbol})',
+                    labelText: 'Amount received (${widget.currencySymbol})',
                   ),
                   onChanged: (_) => setState(() {}),
                   validator: (value) {
@@ -148,11 +167,37 @@ class _PosCheckoutDialogState extends State<_PosCheckoutDialog> {
                     return null;
                   },
                 ),
-                const SizedBox(height: 8),
+                if (_paymentMethod == PaymentMethod.cash) ...[
+                  const SizedBox(height: AppSpace.sm),
+                  Wrap(
+                    spacing: AppSpace.sm,
+                    runSpacing: AppSpace.sm,
+                    children: [
+                      for (final amount in _quickCashOptions())
+                        ActionChip(
+                          label: Text(
+                            amount == widget.grandTotalMinor
+                                ? 'Exact'
+                                : MoneyUtils.format(
+                                    amount,
+                                    currencySymbol: widget.currencySymbol,
+                                  ),
+                            style: AppTypography.tabular(null),
+                          ),
+                          onPressed: () => setState(() {
+                            _paidController.text = MoneyUtils.toMajorUnits(
+                              amount,
+                            ).toStringAsFixed(amount % 100 == 0 ? 0 : 2);
+                          }),
+                        ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: AppSpace.md),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Change Due', style: theme.textTheme.bodyMedium),
+                    Text('Change', style: theme.textTheme.bodyMedium),
                     Text(
                       MoneyUtils.format(
                         _changeMinor,
@@ -166,14 +211,14 @@ class _PosCheckoutDialogState extends State<_PosCheckoutDialog> {
                 TextFormField(
                   controller: _customerController,
                   decoration: const InputDecoration(
-                    labelText: 'Customer Name (optional)',
+                    labelText: 'Customer name (optional)',
                   ),
                 ),
                 const SizedBox(height: 10),
                 TextFormField(
                   controller: _notesController,
                   decoration: const InputDecoration(
-                    labelText: 'Bill Notes (optional)',
+                    labelText: 'Note (optional)',
                   ),
                 ),
               ],
@@ -186,7 +231,11 @@ class _PosCheckoutDialogState extends State<_PosCheckoutDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
-        FilledButton.icon(
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: theme.colorScheme.secondary,
+            foregroundColor: theme.colorScheme.onSecondary,
+          ),
           onPressed: () {
             if (_formKey.currentState?.validate() ?? false) {
               Navigator.of(context).pop(
@@ -203,8 +252,7 @@ class _PosCheckoutDialogState extends State<_PosCheckoutDialog> {
               );
             }
           },
-          icon: const Icon(Icons.check_circle_outline),
-          label: const Text('Confirm Sale'),
+          child: const Text('Complete sale'),
         ),
       ],
     );

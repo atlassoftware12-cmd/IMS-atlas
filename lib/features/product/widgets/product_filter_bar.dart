@@ -1,8 +1,10 @@
+import 'package:atlasims/core/theme/app_theme.dart';
+import 'package:atlasims/core/widgets/ui.dart';
 import 'package:atlasims/features/product/model/category_model.dart';
 import 'package:atlasims/features/product/model/product_filter.dart';
 import 'package:flutter/material.dart';
 
-/// Filter and sort controls for the product catalog.
+/// Category chips plus compact stock and sort menus.
 class ProductFilterBar extends StatelessWidget {
   const ProductFilterBar({
     super.key,
@@ -23,81 +25,72 @@ class ProductFilterBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              FilterChip(
-                label: const Text('All Categories'),
-                selected: filter.categoryId == null,
-                onSelected: (_) => onCategoryChanged(null),
-              ),
-              const SizedBox(width: 8),
-              for (final category in categories) ...[
-                FilterChip(
-                  label: Text(category.name),
-                  selected: filter.categoryId == category.id,
-                  onSelected: (_) => onCategoryChanged(
-                    filter.categoryId == category.id ? null : category.id,
-                  ),
-                ),
-                const SizedBox(width: 8),
-              ],
-            ],
+    final menus = [
+      MenuSelect<ProductStockFilter>(
+        label: 'Stock',
+        value: filter.stockFilter,
+        options: ProductStockFilter.values,
+        optionLabel: (v) => v.label,
+        onSelected: onStockFilterChanged,
+      ),
+      MenuSelect<ProductSortBy>(
+        label: 'Sort',
+        value: filter.sortBy,
+        options: ProductSortBy.values,
+        optionLabel: (v) => v.label,
+        onSelected: onSortChanged,
+      ),
+      if (filter.hasActiveFilters)
+        TextButton(onPressed: onReset, child: const Text('Reset')),
+    ];
+
+    final chips = SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          ChoiceChip(
+            label: const Text('All'),
+            selected: filter.categoryId == null,
+            onSelected: (_) => onCategoryChanged(null),
           ),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: DropdownButtonFormField<ProductStockFilter>(
-                initialValue: filter.stockFilter,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Stock Status',
-                  isDense: true,
-                ),
-                items: [
-                  for (final sf in ProductStockFilter.values)
-                    DropdownMenuItem(value: sf, child: Text(sf.label)),
-                ],
-                onChanged: (value) {
-                  if (value != null) onStockFilterChanged(value);
-                },
+          for (final category in categories) ...[
+            const SizedBox(width: AppSpace.sm),
+            ChoiceChip(
+              label: Text(category.name),
+              selected: filter.categoryId == category.id,
+              onSelected: (_) => onCategoryChanged(
+                filter.categoryId == category.id ? null : category.id,
               ),
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: DropdownButtonFormField<ProductSortBy>(
-                initialValue: filter.sortBy,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Sort By',
-                  isDense: true,
-                ),
-                items: [
-                  for (final sort in ProductSortBy.values)
-                    DropdownMenuItem(value: sort, child: Text(sort.label)),
-                ],
-                onChanged: (value) {
-                  if (value != null) onSortChanged(value);
-                },
-              ),
-            ),
-            if (filter.hasActiveFilters) ...[
-              const SizedBox(width: 6),
-              IconButton(
-                tooltip: 'Reset filters',
-                icon: const Icon(Icons.filter_alt_off_outlined),
-                onPressed: onReset,
-              ),
-            ],
           ],
-        ),
-      ],
+        ],
+      ),
+    );
+
+    return LayoutBuilder(
+      builder: (context, c) {
+        if (c.maxWidth >= 900) {
+          return Row(
+            children: [
+              Expanded(child: chips),
+              const SizedBox(width: AppSpace.lg),
+              for (final m in menus) ...[m, const SizedBox(width: AppSpace.sm)],
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            chips,
+            const SizedBox(height: AppSpace.sm),
+            Wrap(
+              spacing: AppSpace.sm,
+              runSpacing: AppSpace.sm,
+              children: menus,
+            ),
+          ],
+        );
+      },
     );
   }
 }

@@ -7,7 +7,8 @@ import 'package:intl/intl.dart';
 abstract final class MoneyUtils {
   static const int minorUnitsPerMajor = 100;
 
-  static final NumberFormat _decimalFormat = NumberFormat('#,##0.##');
+  static final NumberFormat _wholeFormat = NumberFormat('#,##0');
+  static final NumberFormat _fixedFormat = NumberFormat('#,##0.00');
 
   /// Converts a major-unit double (e.g., 100.50) to integer minor units (10050).
   static int toMinorUnits(double amount) {
@@ -35,10 +36,13 @@ abstract final class MoneyUtils {
     bool forceDecimals = false,
   }) {
     final value = toMajorUnits(minorUnits);
-    final formatted = forceDecimals
-        ? NumberFormat('#,##0.00').format(value)
-        : _decimalFormat.format(value);
-    return '$currencySymbol $formatted';
+    // Whole amounts stay clean ("Rs. 100"); any paisa always shows two
+    // digits ("Rs. 249.60", never "Rs. 249.6").
+    final hasPaisa = minorUnits % minorUnitsPerMajor != 0;
+    final formatted = (forceDecimals || hasPaisa)
+        ? _fixedFormat.format(value)
+        : _wholeFormat.format(value);
+    return currencySymbol.isEmpty ? formatted : '$currencySymbol $formatted';
   }
 
   /// Computes `unitPriceMinor * quantity`.

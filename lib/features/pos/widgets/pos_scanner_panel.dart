@@ -1,21 +1,33 @@
+import 'package:atlasims/core/theme/app_colors.dart';
+import 'package:atlasims/core/theme/app_theme.dart';
 import 'package:atlasims/core/widgets/barcode_scanner_sheet.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
-/// Continuous barcode scanner panel for POS billing (supports camera & manual/USB wedge).
+/// The single POS input: a USB/Bluetooth scanner types into it and presses
+/// Enter, a cashier types to search, and on phones the camera can feed it.
+/// It keeps focus after every submit so consecutive scans are never lost.
 class PosScannerPanel extends StatefulWidget {
   const PosScannerPanel({
     super.key,
     required this.isCameraActive,
     required this.onToggleCamera,
     required this.onBarcodeDetected,
+    this.onQueryChanged,
+    this.onSubmitted,
   });
 
   final bool isCameraActive;
   final VoidCallback onToggleCamera;
   final void Function(String barcode, {required bool fromCamera})
-      onBarcodeDetected;
+  onBarcodeDetected;
+
+  /// Called on every keystroke for live product search.
+  final ValueChanged<String>? onQueryChanged;
+
+  /// Called on Enter. When null, the text is treated as a barcode.
+  final ValueChanged<String>? onSubmitted;
 
   @override
   State<PosScannerPanel> createState() => _PosScannerPanelState();
@@ -31,6 +43,12 @@ class _PosScannerPanelState extends State<PosScannerPanel> {
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS ||
           defaultTargetPlatform == TargetPlatform.macOS);
+
+  bool get _isDesktop =>
+      kIsWeb ||
+      defaultTargetPlatform == TargetPlatform.macOS ||
+      defaultTargetPlatform == TargetPlatform.windows ||
+      defaultTargetPlatform == TargetPlatform.linux;
 
   @override
   void initState() {
@@ -69,122 +87,141 @@ class _PosScannerPanelState extends State<PosScannerPanel> {
   void _submitManualBarcode() {
     final code = _barcodeController.text.trim();
     if (code.isEmpty) return;
-    widget.onBarcodeDetected(code, fromCamera: false);
+    if (widget.onSubmitted != null) {
+      widget.onSubmitted!(code);
+    } else {
+      widget.onBarcodeDetected(code, fromCamera: false);
+    }
     _barcodeController.clear();
+    widget.onQueryChanged?.call('');
+    setState(() {});
     // Keep focus so the next USB/Bluetooth scanner read lands here too.
+    _barcodeFocusNode.requestFocus();
+  }
+
+  void _clear() {
+    _barcodeController.clear();
+    widget.onQueryChanged?.call('');
+    setState(() {});
     _barcodeFocusNode.requestFocus();
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
+    final palette = context.palette;
+    final hasText = _barcodeController.text.isNotEmpty;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        TextField(
+          controller: _barcodeController,
+          focusNode: _barcodeFocusNode,
+          autofocus: _isDesktop,
+          textInputAction: TextInputAction.done,
+          style: theme.textTheme.bodyLarge,
+          decoration: InputDecoration(
+            hintText: 'Scan a barcode or search products',
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: AppSpace.md,
+              vertical: 14,
+            ),
+            prefixIcon: const Icon(Icons.barcode_reader, size: 20),
+            suffixIcon: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.qr_code_scanner,
-                  size: 20,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Barcode Scanner',
-                    style: theme.textTheme.titleMedium,
+                if (hasText)
+                  IconButton(
+                    tooltip: 'Clear',
+                    icon: const Icon(Icons.close_rounded, size: 18),
+                    onPressed: _clear,
                   ),
-                ),
                 if (widget.isCameraActive && _controller != null)
                   IconButton(
                     tooltip: 'Toggle flash',
-                    icon: const Icon(Icons.flash_on_outlined),
+                    icon: const Icon(Icons.flash_on_outlined, size: 18),
                     onPressed: () => _controller?.toggleTorch(),
                   ),
-                FilledButton.tonalIcon(
+                IconButton(
+                  tooltip: widget.isCameraActive
+                      ? 'Close camera'
+                      : 'Scan with camera',
+                  isSelected: widget.isCameraActive,
+                  icon: const Icon(Icons.photo_camera_outlined, size: 19),
+                  selectedIcon: Icon(
+                    Icons.photo_camera_rounded,
+                    size: 19,
+                    color: palette.textPrimary,
+                  ),
                   onPressed: widget.onToggleCamera,
-                  icon: Icon(
-                    widget.isCameraActive
-                        ? Icons.videocam_off_outlined
-                        : Icons.videocam_outlined,
-                  ),
-                  label: Text(widget.isCameraActive ? 'Hide Cam' : 'Open Cam'),
                 ),
+                const SizedBox(width: AppSpace.xs),
               ],
             ),
-            if (widget.isCameraActive) ...[
-              const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: SizedBox(
-                  height: MediaQuery.sizeOf(context).width < 600 ? 150 : 190,
-                  child: _controller != null
-                      ? MobileScanner(
-                          controller: _controller!,
-                          onDetect: (capture) {
-                            for (final barcode in capture.barcodes) {
-                              final raw = barcode.rawValue;
-                              if (raw != null && raw.trim().isNotEmpty) {
-                                widget.onBarcodeDetected(
-                                  raw.trim(),
-                                  fromCamera: true,
-                                );
-                                break;
-                              }
-                            }
-                          },
-                          errorBuilder: (context, error, child) {
-                            return ColoredBox(
-                              color: theme.colorScheme.surfaceContainerHighest,
-                              child: Center(
-                                child: Text(
-                                  'Camera error: ${error.errorCode.name}',
-                                ),
-                              ),
+          ),
+          onChanged: (value) {
+            setState(() {});
+            widget.onQueryChanged?.call(value);
+          },
+          onSubmitted: (_) => _submitManualBarcode(),
+        ),
+        if (widget.isCameraActive) ...[
+          const SizedBox(height: AppSpace.sm),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppSpace.radiusLg),
+            child: SizedBox(
+              height: MediaQuery.sizeOf(context).width < 600 ? 150 : 200,
+              child: _controller != null
+                  ? MobileScanner(
+                      controller: _controller!,
+                      onDetect: (capture) {
+                        for (final barcode in capture.barcodes) {
+                          final raw = barcode.rawValue;
+                          if (raw != null && raw.trim().isNotEmpty) {
+                            widget.onBarcodeDetected(
+                              raw.trim(),
+                              fromCamera: true,
                             );
-                          },
-                        )
-                      : ColoredBox(
-                          color: theme.colorScheme.surfaceContainerHighest,
-                          child: const Center(
-                            child: Padding(
-                              padding: EdgeInsets.all(12),
-                              child: Text(
-                                'Live camera scanning is active on mobile devices. Use the barcode input below or a USB scanner.',
-                                textAlign: TextAlign.center,
-                              ),
-                            ),
-                          ),
-                        ),
-                ),
-              ),
-            ],
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _barcodeController,
-                    focusNode: _barcodeFocusNode,
-                    decoration: const InputDecoration(
-                      isDense: true,
-                      hintText: 'Scan or enter exact barcode...',
-                      prefixIcon: Icon(Icons.barcode_reader),
+                            break;
+                          }
+                        }
+                      },
+                      errorBuilder: (context, error, child) => _CameraNote(
+                        text: 'Camera unavailable (${error.errorCode.name}).',
+                      ),
+                    )
+                  : const _CameraNote(
+                      text:
+                          'Camera scanning works on phones and Macs. '
+                          'Use a USB scanner or type the code above.',
                     ),
-                    onSubmitted: (_) => _submitManualBarcode(),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                FilledButton(
-                  onPressed: _submitManualBarcode,
-                  child: const Text('Add'),
-                ),
-              ],
             ),
-          ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _CameraNote extends StatelessWidget {
+  const _CameraNote({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: context.palette.subtle,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpace.lg),
+          child: Text(
+            text,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
         ),
       ),
     );

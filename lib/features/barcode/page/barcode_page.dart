@@ -13,6 +13,8 @@ import 'package:atlasims/features/product/bloc/product_bloc.dart';
 import 'package:atlasims/features/product/bloc/product_event.dart';
 import 'package:atlasims/features/product/model/product_model.dart';
 import 'package:atlasims/features/settings/bloc/settings_bloc.dart';
+import 'package:atlasims/core/theme/app_theme.dart';
+import 'package:atlasims/core/widgets/ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -73,51 +75,55 @@ class _BarcodePageState extends State<BarcodePage> {
         final qty = int.tryParse(_quantityController.text.trim()) ?? 1;
 
         context.read<BarcodeBloc>().add(
-              CreateProductAndGenerateBarcodeEvent(
-                name: _nameController.text.trim(),
-                sellingPriceMinor: priceMinor,
-                stockQuantity: qty,
-                labelQuantity: qty.clamp(1, 500),
-                categoryId: _selectedCategoryId,
-                sku: _skuController.text.trim().isEmpty
-                    ? null
-                    : _skuController.text.trim(),
-                storeName: storeName,
-                currencySymbol: currencySymbol,
-                ean13Prefix: prefix,
-              ),
-            );
+          CreateProductAndGenerateBarcodeEvent(
+            name: _nameController.text.trim(),
+            sellingPriceMinor: priceMinor,
+            stockQuantity: qty,
+            labelQuantity: qty.clamp(1, 500),
+            categoryId: _selectedCategoryId,
+            sku: _skuController.text.trim().isEmpty
+                ? null
+                : _skuController.text.trim(),
+            storeName: storeName,
+            currencySymbol: currencySymbol,
+            ean13Prefix: prefix,
+          ),
+        );
       case _BarcodeStudioMode.assignExistingWithoutBarcode:
         final productId = _selectedExistingNoBarcodeId;
         if (productId == null) {
-          context.showErrorSnackBar('Select a product without a barcode first.');
+          context.showErrorSnackBar(
+            'Select a product without a barcode first.',
+          );
           return;
         }
         context.read<BarcodeBloc>().add(
-              GenerateForExistingProductEvent(
-                productId: productId,
-                labelQuantity: labelQty.clamp(1, 500),
-                storeName: storeName,
-                currencySymbol: currencySymbol,
-                ean13Prefix: prefix,
-              ),
-            );
+          GenerateForExistingProductEvent(
+            productId: productId,
+            labelQuantity: labelQty.clamp(1, 500),
+            storeName: storeName,
+            currencySymbol: currencySymbol,
+            ean13Prefix: prefix,
+          ),
+        );
       case _BarcodeStudioMode.printExistingBarcode:
         final product = state.productsWithBarcode
             .where((p) => p.id == _selectedExistingWithBarcodeId)
             .firstOrNull;
         if (product == null) {
-          context.showErrorSnackBar('Select a product with an existing barcode.');
+          context.showErrorSnackBar(
+            'Select a product with an existing barcode.',
+          );
           return;
         }
         context.read<BarcodeBloc>().add(
-              PreviewExistingBarcodeEvent(
-                product: product,
-                labelQuantity: labelQty.clamp(1, 500),
-                storeName: storeName,
-                currencySymbol: currencySymbol,
-              ),
-            );
+          PreviewExistingBarcodeEvent(
+            product: product,
+            labelQuantity: labelQty.clamp(1, 500),
+            storeName: storeName,
+            currencySymbol: currencySymbol,
+          ),
+        );
     }
   }
 
@@ -125,14 +131,15 @@ class _BarcodePageState extends State<BarcodePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: ModuleAppBar(
-        title: 'Barcode Generator',
+        title: 'Barcodes',
+        subtitle: 'Create, assign and print barcode labels',
         actions: [
           IconButton(
             tooltip: 'Refresh catalog',
-            icon: const Icon(Icons.refresh),
-            onPressed: () => context
-                .read<BarcodeBloc>()
-                .add(const LoadBarcodeWorkspaceEvent()),
+            icon: const Icon(Icons.refresh_rounded),
+            onPressed: () => context.read<BarcodeBloc>().add(
+              const LoadBarcodeWorkspaceEvent(),
+            ),
           ),
         ],
       ),
@@ -161,140 +168,152 @@ class _BarcodePageState extends State<BarcodePage> {
           final isBusy = state.status == BarcodeStatus.processing;
 
           return ListView(
-            padding: const EdgeInsets.all(16),
+            padding: pagePadding(context),
             children: [
-              SegmentedButton<_BarcodeStudioMode>(
-                segments: const [
-                  ButtonSegment(
-                    value: _BarcodeStudioMode.createNewProduct,
-                    label: Text('New Product'),
-                    icon: Icon(Icons.add_box_outlined),
-                  ),
-                  ButtonSegment(
-                    value: _BarcodeStudioMode.assignExistingWithoutBarcode,
-                    label: Text('Assign Existing'),
-                    icon: Icon(Icons.link_outlined),
-                  ),
-                  ButtonSegment(
-                    value: _BarcodeStudioMode.printExistingBarcode,
-                    label: Text('Print Existing'),
-                    icon: Icon(Icons.print_outlined),
-                  ),
-                ],
-                selected: {_mode},
-                onSelectionChanged: (selection) {
-                  setState(() => _mode = selection.first);
-                },
-              ),
-              const SizedBox(height: 16),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (_mode != _BarcodeStudioMode.printExistingBarcode) ...[
-                        Text(
-                          'Barcode Format',
-                          style: context.textTheme.labelLarge,
+              PageBody(
+                maxWidth: AppSpace.formMaxWidth,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SegmentedButton<_BarcodeStudioMode>(
+                      showSelectedIcon: false,
+                      segments: const [
+                        ButtonSegment(
+                          value: _BarcodeStudioMode.createNewProduct,
+                          label: Text('New product'),
+                          icon: Icon(Icons.add_box_outlined),
                         ),
-                        const SizedBox(height: 8),
-                        SegmentedButton<BarcodeFormatType>(
-                          segments: const [
-                            ButtonSegment(
-                              value: BarcodeFormatType.ean13,
-                              label: Text('EAN-13 (Check Digit)'),
-                            ),
-                            ButtonSegment(
-                              value: BarcodeFormatType.code128,
-                              label: Text('Code 128'),
+                        ButtonSegment(
+                          value:
+                              _BarcodeStudioMode.assignExistingWithoutBarcode,
+                          label: Text('Assign'),
+                          icon: Icon(Icons.link_outlined),
+                        ),
+                        ButtonSegment(
+                          value: _BarcodeStudioMode.printExistingBarcode,
+                          label: Text('Reprint'),
+                          icon: Icon(Icons.print_outlined),
+                        ),
+                      ],
+                      selected: {_mode},
+                      onSelectionChanged: (selection) {
+                        setState(() => _mode = selection.first);
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpace.xl - 4),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (_mode !=
+                                _BarcodeStudioMode.printExistingBarcode) ...[
+                              Text(
+                                'Barcode Format',
+                                style: context.textTheme.labelLarge,
+                              ),
+                              const SizedBox(height: 8),
+                              SegmentedButton<BarcodeFormatType>(
+                                segments: const [
+                                  ButtonSegment(
+                                    value: BarcodeFormatType.ean13,
+                                    label: Text('EAN-13'),
+                                  ),
+                                  ButtonSegment(
+                                    value: BarcodeFormatType.code128,
+                                    label: Text('Code 128'),
+                                  ),
+                                ],
+                                selected: {state.format},
+                                onSelectionChanged: (selection) {
+                                  context.read<BarcodeBloc>().add(
+                                    ChangeBarcodeFormatEvent(selection.first),
+                                  );
+                                },
+                              ),
+                              const SizedBox(height: 16),
+                            ],
+                            if (_mode == _BarcodeStudioMode.createNewProduct)
+                              _buildNewProductForm(state)
+                            else if (_mode ==
+                                _BarcodeStudioMode.assignExistingWithoutBarcode)
+                              _buildProductPicker(
+                                products: state.productsWithoutBarcode,
+                                selectedId: _selectedExistingNoBarcodeId,
+                                emptyText:
+                                    'All products already have barcodes assigned.',
+                                labelText: 'Product Without Barcode',
+                                onChanged: (id) => setState(
+                                  () => _selectedExistingNoBarcodeId = id,
+                                ),
+                              )
+                            else
+                              _buildProductPicker(
+                                products: state.productsWithBarcode,
+                                selectedId: _selectedExistingWithBarcodeId,
+                                emptyText:
+                                    'No products have barcodes yet. Generate one first.',
+                                labelText: 'Product With Existing Barcode',
+                                onChanged: (id) => setState(
+                                  () => _selectedExistingWithBarcodeId = id,
+                                ),
+                              ),
+                            if (_mode !=
+                                _BarcodeStudioMode.createNewProduct) ...[
+                              const SizedBox(height: 12),
+                              TextFormField(
+                                controller: _quantityController,
+                                keyboardType: TextInputType.number,
+                                decoration: const InputDecoration(
+                                  labelText: 'Number of Labels to Print',
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 16),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: FilledButton(
+                                onPressed: isBusy
+                                    ? null
+                                    : () => _onGenerate(state),
+                                child: Text(switch (_mode) {
+                                  _BarcodeStudioMode.createNewProduct =>
+                                    'Create product & barcode',
+                                  _BarcodeStudioMode
+                                      .assignExistingWithoutBarcode =>
+                                    'Generate barcode',
+                                  _BarcodeStudioMode.printExistingBarcode =>
+                                    'Show label',
+                                }),
+                              ),
                             ),
                           ],
-                          selected: {state.format},
-                          onSelectionChanged: (selection) {
-                            context
-                                .read<BarcodeBloc>()
-                                .add(ChangeBarcodeFormatEvent(selection.first));
-                          },
                         ),
-                        const SizedBox(height: 16),
-                      ],
-                      if (_mode == _BarcodeStudioMode.createNewProduct)
-                        _buildNewProductForm(state)
-                      else if (_mode ==
-                          _BarcodeStudioMode.assignExistingWithoutBarcode)
-                        _buildProductPicker(
-                          products: state.productsWithoutBarcode,
-                          selectedId: _selectedExistingNoBarcodeId,
-                          emptyText:
-                              'All products already have barcodes assigned.',
-                          labelText: 'Product Without Barcode',
-                          onChanged: (id) =>
-                              setState(() => _selectedExistingNoBarcodeId = id),
-                        )
-                      else
-                        _buildProductPicker(
-                          products: state.productsWithBarcode,
-                          selectedId: _selectedExistingWithBarcodeId,
-                          emptyText:
-                              'No products have barcodes yet. Generate one first.',
-                          labelText: 'Product With Existing Barcode',
-                          onChanged: (id) => setState(
-                            () => _selectedExistingWithBarcodeId = id,
-                          ),
-                        ),
-                      if (_mode != _BarcodeStudioMode.createNewProduct) ...[
-                        const SizedBox(height: 12),
-                        TextFormField(
-                          controller: _quantityController,
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: 'Number of Labels to Print',
-                          ),
-                        ),
-                      ],
+                      ),
+                    ),
+                    if (state.activeLabel != null) ...[
                       const SizedBox(height: 16),
-                      FilledButton.icon(
-                        onPressed: isBusy ? null : () => _onGenerate(state),
-                        icon: Icon(
-                          _mode == _BarcodeStudioMode.printExistingBarcode
-                              ? Icons.visibility_outlined
-                              : Icons.qr_code_2,
+                      BarcodePreviewCard(
+                        label: state.activeLabel!,
+                        isBusy: isBusy,
+                        onQuantityChanged: (qty) => context
+                            .read<BarcodeBloc>()
+                            .add(UpdateLabelQuantityEvent(qty)),
+                        onPrint: () => context.read<BarcodeBloc>().add(
+                          const PrintBarcodeLabelsEvent(),
                         ),
-                        label: Text(
-                          switch (_mode) {
-                            _BarcodeStudioMode.createNewProduct =>
-                              'Generate Barcode & Save Product',
-                            _BarcodeStudioMode.assignExistingWithoutBarcode =>
-                              'Generate & Link Barcode',
-                            _BarcodeStudioMode.printExistingBarcode =>
-                              'Load Existing Barcode Label',
-                          },
+                        onSavePdf: () => context.read<BarcodeBloc>().add(
+                          const SaveBarcodePdfEvent(),
+                        ),
+                        onSaveImage: () => context.read<BarcodeBloc>().add(
+                          const SaveBarcodeImageEvent(),
                         ),
                       ),
                     ],
-                  ),
+                  ],
                 ),
               ),
-              if (state.activeLabel != null) ...[
-                const SizedBox(height: 16),
-                BarcodePreviewCard(
-                  label: state.activeLabel!,
-                  isBusy: isBusy,
-                  onQuantityChanged: (qty) => context
-                      .read<BarcodeBloc>()
-                      .add(UpdateLabelQuantityEvent(qty)),
-                  onPrint: () => context
-                      .read<BarcodeBloc>()
-                      .add(const PrintBarcodeLabelsEvent()),
-                  onSavePdf: () => context
-                      .read<BarcodeBloc>()
-                      .add(const SaveBarcodePdfEvent()),
-                  onSaveImage: () => context
-                      .read<BarcodeBloc>()
-                      .add(const SaveBarcodeImageEvent()),
-                ),
-              ],
             ],
           );
         },
@@ -322,8 +341,9 @@ class _BarcodePageState extends State<BarcodePage> {
               Expanded(
                 child: TextFormField(
                   controller: _priceController,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   decoration: const InputDecoration(
                     labelText: 'Product Price *',
                   ),
@@ -350,8 +370,8 @@ class _BarcodePageState extends State<BarcodePage> {
             children: [
               Expanded(
                 child: DropdownButtonFormField<int>(
-                  initialValue: state.categories
-                          .any((c) => c.id == _selectedCategoryId)
+                  initialValue:
+                      state.categories.any((c) => c.id == _selectedCategoryId)
                       ? _selectedCategoryId
                       : null,
                   isExpanded: true,
@@ -394,8 +414,9 @@ class _BarcodePageState extends State<BarcodePage> {
       );
     }
 
-    final validSelection =
-        products.any((p) => p.id == selectedId) ? selectedId : products.first.id;
+    final validSelection = products.any((p) => p.id == selectedId)
+        ? selectedId
+        : products.first.id;
     if (validSelection != selectedId) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) onChanged(validSelection);
