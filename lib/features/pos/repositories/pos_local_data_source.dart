@@ -63,7 +63,7 @@ class PosLocalDataSourceImpl implements PosLocalDataSource {
             whereArgs: [item.productId],
             limit: 1,
           );
-          if (rows.isEmpty) {
+          if (rows.isEmpty || rows.first['is_active'] == 0) {
             throw NotFoundException(
               'Product "${item.product.name}" no longer exists.',
             );
@@ -81,8 +81,9 @@ class PosLocalDataSourceImpl implements PosLocalDataSource {
           }
 
           final lineTotal = MoneyUtils.lineTotal(livePriceMinor, item.quantity);
-          final computedNewStock = liveStock - item.quantity;
-          final persistedNewStock = computedNewStock < 0 ? 0 : computedNewStock;
+          // May go below zero when overselling is allowed; the shortfall is
+          // kept so the next restock brings the count back to reality.
+          final newStock = liveStock - item.quantity;
 
           subtotalMinor += lineTotal;
           totalItems += item.quantity;
@@ -95,7 +96,7 @@ class PosLocalDataSourceImpl implements PosLocalDataSource {
             quantity: item.quantity,
             lineTotalMinor: lineTotal,
             previousStock: liveStock,
-            newStock: persistedNewStock,
+            newStock: newStock,
           ));
         }
 

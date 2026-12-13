@@ -22,11 +22,11 @@ class ProductDetailPage extends StatelessWidget {
   Future<void> _confirmDelete(BuildContext context, String productName) async {
     final confirmed = await showConfirmDialog(
       context,
-      title: 'Delete Product',
+      title: 'Remove Product',
       message:
-          'Delete "$productName"? Historical sales records will remain intact, '
-          'but this product will no longer appear in active catalog or POS search.',
-      confirmLabel: 'Delete',
+          'Remove "$productName" from the catalog and POS? Its sales and stock '
+          'history are kept. Its barcode and SKU are freed for reuse.',
+      confirmLabel: 'Remove',
       isDestructive: true,
     );
     if (confirmed && context.mounted) {

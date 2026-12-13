@@ -26,6 +26,7 @@ class DashboardLocalDataSourceImpl implements DashboardLocalDataSource {
           COUNT(*) AS total_products,
           COALESCE(SUM(stock_quantity), 0) AS total_stock_items
         FROM ${DatabaseTables.products}
+        WHERE is_active = 1
       ''');
 
       final totalProducts =
@@ -38,14 +39,15 @@ class DashboardLocalDataSourceImpl implements DashboardLocalDataSource {
         SELECT p.*, c.name AS category_name
         FROM ${DatabaseTables.products} p
         LEFT JOIN ${DatabaseTables.categories} c ON p.category_id = c.id
-        WHERE p.stock_quantity > 0 AND p.stock_quantity <= p.min_stock_level
+        WHERE p.is_active = 1
+          AND p.stock_quantity > 0 AND p.stock_quantity <= p.min_stock_level
         ORDER BY p.stock_quantity ASC, p.name ASC
       ''');
       final outOfStockRows = await db.rawQuery('''
         SELECT p.*, c.name AS category_name
         FROM ${DatabaseTables.products} p
         LEFT JOIN ${DatabaseTables.categories} c ON p.category_id = c.id
-        WHERE p.stock_quantity <= 0
+        WHERE p.is_active = 1 AND p.stock_quantity <= 0
         ORDER BY p.name ASC
       ''');
 

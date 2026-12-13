@@ -148,7 +148,8 @@ void main() {
     );
   });
 
-  test('deleting product preserves historical sale_items records', () async {
+  test('removing product archives it and keeps sales & stock history',
+      () async {
     final created = (await repository.createProduct(buildProduct()))
         .getOrElse(() => throw StateError('expected right'));
 
@@ -188,6 +189,59 @@ void main() {
     );
     expect(saleItems.length, 1);
     expect(saleItems.first['product_name'], 'Coke 500ml');
-    expect(saleItems.first['product_id'], isNull);
+    expect(saleItems.first['product_id'], created.id);
+
+    // Stock movement history survives.
+    final movements = await db.query(
+      DatabaseTables.stockMovements,
+      where: 'product_id = ?',
+      whereArgs: [created.id],
+    );
+    expect(movements, isNotEmpty);
+
+    // Hidden from catalog and barcode lookup.
+    final list = (await repository.getProducts(const ProductFilter()))
+        .getOrElse(() => []);
+    expect(list.where((p) => p.id == created.id), isEmpty);
+    final lookup = await repository.getProductByBarcode('8901234567890');
+    expect(lookup.isLeft(), isTrue);
+
+    // Barcode and SKU are free to reuse.
+    final again = await repository.createProduct(buildProduct());
+    expect(again.isRight(), isTrue);
+
+    // Removing twice reports not found.
+    final second = await repository.deleteProduct(created.id!);
+    expect(second.isLeft(), isTrue);
+  });
+
+  test('updating a product never changes its stock', () async {
+    final created = (await repository.createProduct(buildProduct()))
+        .getOrElse(() => throw StateError('expected right'));
+
+    // Simulate a sale happening while the edit form was open.
+    final db = await dbService.database;
+    await db.update(
+      DatabaseTables.products,
+      {'stock_quantity': 17},
+      where: 'id = ?',
+      whereArgs: [created.id],
+    );
+
+    final res = await repository.updateProduct(
+      created.copyWith(name: 'Coke 500ml PET', sellingPriceMinor: 11000),
+    );
+    final updated = res.getOrElse(() => throw StateError('expected right'));
+    expect(updated.name, 'Coke 500ml PET');
+    expect(updated.sellingPriceMinor, 11000);
+    expect(updated.stockQuantity, 17);
+    expect(updated.createdAt, created.createdAt);
+
+    final adjustments = await db.query(
+      DatabaseTables.stockMovements,
+      where: 'product_id = ? AND transaction_type = ?',
+      whereArgs: [created.id, 'ADJUSTMENT'],
+    );
+    expect(adjustments, isEmpty);
   });
 }

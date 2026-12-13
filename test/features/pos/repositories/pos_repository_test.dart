@@ -108,6 +108,75 @@ void main() {
     expect(String.fromCharCodes(pdfBytes.take(4)), '%PDF');
   });
 
+  test('allowed oversell records true negative stock and movement', () async {
+    final now = DateTime.now().toIso8601String();
+    final item = await productDataSource.createProduct(
+      ProductModel(
+        name: 'Bread',
+        barcode: '3330003330003',
+        sellingPriceMinor: 6000,
+        stockQuantity: 2,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+
+    final result = await posRepository.checkout(
+      CheckoutRequest(
+        items: [CartItemModel(product: item, quantity: 5)],
+        discountMinor: 0,
+        taxRateBps: 0,
+        paidMinor: 30000,
+        paymentMethod: PaymentMethod.cash,
+        allowNegativeStock: true,
+      ),
+    );
+    expect(result.isRight(), isTrue);
+
+    final after = await productDataSource.getProductById(item.id!);
+    expect(after.stockQuantity, -3);
+
+    final db = await dbService.database;
+    final sale = await db.query(
+      DatabaseTables.stockMovements,
+      where: 'product_id = ? AND transaction_type = ?',
+      whereArgs: [item.id, 'SALE'],
+    );
+    expect(sale.single['previous_quantity'], 2);
+    expect(sale.single['new_quantity'], -3);
+    expect(sale.single['quantity_changed'], -5);
+  });
+
+  test('checkout rejects a product removed while in the cart', () async {
+    final now = DateTime.now().toIso8601String();
+    final item = await productDataSource.createProduct(
+      ProductModel(
+        name: 'Old Stock',
+        barcode: '4440004440004',
+        sellingPriceMinor: 1000,
+        stockQuantity: 5,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+    await productDataSource.deleteProduct(item.id!);
+
+    final result = await posRepository.checkout(
+      CheckoutRequest(
+        items: [CartItemModel(product: item, quantity: 1)],
+        discountMinor: 0,
+        taxRateBps: 0,
+        paidMinor: 1000,
+        paymentMethod: PaymentMethod.cash,
+        allowNegativeStock: false,
+      ),
+    );
+    result.fold(
+      (failure) => expect(failure, isA<NotFoundFailure>()),
+      (_) => fail('Expected NotFoundFailure'),
+    );
+  });
+
   test('insufficient stock rolls back entire checkout transaction', () async {
     final now = DateTime.now().toIso8601String();
     final itemA = await productDataSource.createProduct(
