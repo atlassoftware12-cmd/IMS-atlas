@@ -1,0 +1,9 @@
+/// Canonical SQLite table and column names for AtlasIMS.
+abstract final class DatabaseTables {
+  static const String categories = 'categories';
+  static const String products = 'products';
+  static const String sales = 'sales';
+  static const String saleItems = 'sale_items';
+  static const String stockMovements = 'stock_movements';
+  static const String settings = 'settings';
+}

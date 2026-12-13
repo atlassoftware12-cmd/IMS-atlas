@@ -1,0 +1,26 @@
+{
+  "app_name": "AtlasIMS",
+  "icon_path": "assets/branding/app_icon.png",
+  "enable_android": true,
+  "enable_ios": true,
+  "clear_splash": false,
+  "splash_config": {
+    "color": "#FFFFFF",
+    "dark_color": "#121212",
+    "image": "assets/branding/splash_logo.png",
+    "dark_image": "assets/branding/splash_logo_dark.png",
+    "gravity": "center",
+    "ios_content_mode": "center",
+    "fullscreen": false,
+    "scaling": 0.9,
+    "auto_pad": false,
+    "android_12": {
+      "color": "#FFFFFF",
+      "dark_color": "#121212",
+      "image": "assets/branding/splash_logo.png",
+      "dark_image": "assets/branding/splash_logo_dark.png",
+      "icon_background_color": "#FFFFFF",
+      "icon_background_color_dark": "#121212"
+    }
+  }
+}
