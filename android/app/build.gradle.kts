@@ -55,6 +55,10 @@ android {
             } else {
                 signingConfigs.getByName("release")
             }
+            // R8 shrinking renamed camera classes and broke the scanner
+            // ("invoke virtual method ... on a null object reference").
+            isMinifyEnabled = false
+            isShrinkResources = false
         }
     }
 }
