@@ -13,9 +13,9 @@
     "CONTACT_URL": "https://atlas-software-nepal.atlassoftware12.workers.dev/contact",
     // Raise this after each release (must match pubspec.yaml "version:"):
     // apps on an older version show "A new version is available".
-    "LATEST_VERSION": "1.1.4",
+    "LATEST_VERSION": "1.1.5",
     "UPDATE_URL": "https://atlas-software-nepal.atlassoftware12.workers.dev/products/atlasims#download",
-    "UPDATE_NOTE": "Fixes the barcode scanner on Android phones.",
+    "UPDATE_NOTE": "New dark mode and barcode scanner fix for Android.",
     // Folder with the release files the app downloads for "Update now".
     "DOWNLOAD_BASE": "https://github.com/atlassoftware12-cmd/IMS-atlas/releases/latest/download/"
   }
