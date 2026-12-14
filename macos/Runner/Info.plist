@@ -26,6 +26,8 @@
 	<string>$(PRODUCT_COPYRIGHT)</string>
 	<key>NSMainNibFile</key>
 	<string>MainMenu</string>
+	<key>NSCameraUsageDescription</key>
+	<string>AtlasIMS uses the camera to scan product barcodes.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 </dict>
