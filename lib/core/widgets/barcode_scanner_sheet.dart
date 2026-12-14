@@ -2,6 +2,8 @@ import 'package:atlasims/core/utils/validators.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+// ignore: implementation_imports
+import 'package:mobile_scanner/src/method_channel/mobile_scanner_method_channel.dart';
 
 /// Supported retail product barcode formats (QR-independent by default).
 const List<BarcodeFormat> kRetailBarcodeFormats = [
@@ -31,6 +33,70 @@ bool get cameraScanningSupported =>
 /// can't do 1080p fall back to their closest size.
 const Size kScannerResolution = Size(1920, 1080);
 
+/// Frees the phone camera even if a previous scanner never finished
+/// stopping. On Android every scanner in the app shares one camera: if a
+/// scanner is closed while its camera is still starting, the library
+/// skips the stop and the next scanner fails with "already started".
+Future<void> releaseScannerCamera() async {
+  final platform = MobileScannerPlatform.instance;
+  if (platform is MethodChannelMobileScanner) {
+    try {
+      await platform.stop(force: true);
+    } on Object {
+      // Nothing was running.
+    }
+  }
+}
+
+/// One camera start at a time across the whole app.
+Future<void> _cameraQueue = Future<void>.value();
+
+/// Starts [controller] safely: frees the camera first, and if it still
+/// fails to open, frees it again and retries once before showing an error.
+Future<void> startScannerCamera(
+  MobileScannerController controller, {
+  bool Function()? stillWanted,
+}) {
+  final run = _cameraQueue.then((_) async {
+    bool wanted() => stillWanted?.call() ?? true;
+    for (var attempt = 0; attempt < 2; attempt++) {
+      if (!wanted() || controller.value.isRunning) return;
+      await releaseScannerCamera();
+      if (attempt > 0) {
+        await Future<void>.delayed(const Duration(milliseconds: 700));
+        if (!wanted()) return;
+      }
+      try {
+        await controller.start();
+      } on MobileScannerException {
+        return; // Disposed meanwhile.
+      }
+      final code = controller.value.error?.errorCode;
+      if (code != MobileScannerErrorCode.controllerAlreadyInitialized &&
+          code != MobileScannerErrorCode.genericError) {
+        return;
+      }
+    }
+  });
+  _cameraQueue = run.catchError((Object _) {});
+  return _cameraQueue;
+}
+
+/// Stops and disposes [controller] and makes sure the camera is free.
+Future<void> closeScannerCamera(MobileScannerController controller) {
+  final run = _cameraQueue.then((_) async {
+    try {
+      await controller.stop();
+    } on Object {
+      // Already stopped or disposed.
+    }
+    await controller.dispose().catchError((Object _) {});
+    await releaseScannerCamera();
+  });
+  _cameraQueue = run.catchError((Object _) {});
+  return _cameraQueue;
+}
+
 /// Plain-language reason the camera couldn't start, with what to do next.
 String cameraErrorMessage(MobileScannerException error) {
   return switch (error.errorCode) {
@@ -41,8 +107,8 @@ String cameraErrorMessage(MobileScannerException error) {
       'No camera found on this device. Type the barcode or use a USB '
           'scanner.',
     _ =>
-      'The camera is busy or could not start. Close other apps using the '
-          'camera, then tap Try again.',
+      "The camera didn't start. Tap Try again. If it keeps happening, "
+          'close AtlasIMS fully and open it again.',
   };
 }
 
@@ -73,6 +139,19 @@ class ScannerErrorView extends StatelessWidget {
                 cameraErrorMessage(error),
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall,
+              ),
+              const SizedBox(height: 4),
+              // Small code for support: tells us which step failed.
+              Text(
+                [
+                  error.errorCode.name,
+                  if (error.errorDetails?.code case final c?) c,
+                  if (error.errorDetails?.message case final m?) m,
+                ].join(' · '),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
               if (onRetry != null &&
                   error.errorCode != MobileScannerErrorCode.unsupported) ...[
@@ -132,8 +211,11 @@ class _SingleBarcodeScannerSheetState extends State<_SingleBarcodeScannerSheet>
         formats: kRetailBarcodeFormats,
         cameraResolution: kScannerResolution,
         detectionSpeed: DetectionSpeed.noDuplicates,
+        // Started by startScannerCamera, which frees the camera first.
+        autoStart: false,
       );
       WidgetsBinding.instance.addObserver(this);
+      startScannerCamera(_scannerController!, stillWanted: () => mounted);
     }
   }
 
@@ -149,7 +231,7 @@ class _SingleBarcodeScannerSheetState extends State<_SingleBarcodeScannerSheet>
     if (c == null || !c.value.hasCameraPermission) return;
     switch (state) {
       case AppLifecycleState.resumed:
-        c.start().catchError((Object _) {});
+        startScannerCamera(c, stillWanted: () => mounted);
       case AppLifecycleState.inactive:
         c.stop().catchError((Object _) {});
       case AppLifecycleState.detached:
@@ -164,15 +246,17 @@ class _SingleBarcodeScannerSheetState extends State<_SingleBarcodeScannerSheet>
     final c = _scannerController;
     if (c == null) return;
     await c.stop().catchError((Object _) {});
+    await releaseScannerCamera();
     await Future<void>.delayed(const Duration(milliseconds: 400));
     if (!mounted) return;
-    await c.start().catchError((Object _) {});
+    await startScannerCamera(c, stillWanted: () => mounted);
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _scannerController?.dispose();
+    final c = _scannerController;
+    if (c != null) closeScannerCamera(c);
     _manualController.dispose();
     super.dispose();
   }

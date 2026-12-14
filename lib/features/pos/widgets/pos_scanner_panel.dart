@@ -76,7 +76,7 @@ class _PosScannerPanelState extends State<PosScannerPanel>
     if (c == null || !c.value.hasCameraPermission) return;
     switch (state) {
       case AppLifecycleState.resumed:
-        c.start().catchError((Object _) {});
+        startScannerCamera(c, stillWanted: () => _controller == c);
       case AppLifecycleState.inactive:
         c.stop().catchError((Object _) {});
       case AppLifecycleState.detached:
@@ -96,28 +96,20 @@ class _PosScannerPanelState extends State<PosScannerPanel>
 
   bool get _wantCamera => widget.isCameraActive && _supportsCamera && _visible;
 
-  /// The camera being released; a new one waits for it.
-  Future<void> _closing = Future<void>.value();
-  bool _opening = false;
-
   /// Creates the camera only while it's wanted and disposes it otherwise,
   /// so the device camera is free whenever this preview isn't on screen.
   void _syncController() {
-    if (_wantCamera && _controller == null && !_opening) {
-      _opening = true;
-      // Opening a camera while the previous one is still closing is what
-      // Android reports as "camera busy".
-      _closing.whenComplete(() {
-        _opening = false;
-        if (!mounted || !_wantCamera || _controller != null) return;
-        setState(() {
-          _controller = MobileScannerController(
-            formats: kRetailBarcodeFormats,
-            cameraResolution: kScannerResolution,
-            detectionSpeed: DetectionSpeed.normal,
-          );
-        });
-      });
+    if (_wantCamera && _controller == null) {
+      final c = MobileScannerController(
+        formats: kRetailBarcodeFormats,
+        cameraResolution: kScannerResolution,
+        detectionSpeed: DetectionSpeed.normal,
+        // Started by startScannerCamera, which frees the camera first and
+        // waits for any scanner that is still closing.
+        autoStart: false,
+      );
+      _controller = c;
+      startScannerCamera(c, stillWanted: () => mounted && _controller == c);
     } else if (!_wantCamera && _controller != null) {
       _release();
     }
@@ -126,12 +118,7 @@ class _PosScannerPanelState extends State<PosScannerPanel>
   void _release() {
     final c = _controller;
     _controller = null;
-    if (c != null) {
-      _closing = c
-          .dispose()
-          .catchError((Object _) {})
-          .then((_) => Future<void>.delayed(const Duration(milliseconds: 300)));
-    }
+    if (c != null) closeScannerCamera(c);
   }
 
   void _restartCamera() {
@@ -142,7 +129,7 @@ class _PosScannerPanelState extends State<PosScannerPanel>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _controller?.dispose();
+    _release();
     _barcodeController.dispose();
     _barcodeFocusNode.dispose();
     super.dispose();
