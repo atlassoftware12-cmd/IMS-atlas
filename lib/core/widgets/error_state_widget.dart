@@ -2,11 +2,7 @@ import 'package:flutter/material.dart';
 
 /// Reusable error-state view with retry support.
 class ErrorStateWidget extends StatelessWidget {
-  const ErrorStateWidget({
-    super.key,
-    required this.message,
-    this.onRetry,
-  });
+  const ErrorStateWidget({super.key, required this.message, this.onRetry});
 
   final String message;
   final VoidCallback? onRetry;
@@ -22,7 +18,7 @@ class ErrorStateWidget extends StatelessWidget {
           children: [
             Icon(
               Icons.error_outline_rounded,
-              size: 52,
+              size: 28,
               color: theme.colorScheme.error,
             ),
             const SizedBox(height: 12),
@@ -41,8 +37,8 @@ class ErrorStateWidget extends StatelessWidget {
               const SizedBox(height: 16),
               OutlinedButton.icon(
                 onPressed: onRetry,
-                icon: const Icon(Icons.refresh),
-                label: const Text('Retry'),
+                icon: const Icon(Icons.refresh_rounded, size: 18),
+                label: const Text('Try again'),
               ),
             ],
           ],

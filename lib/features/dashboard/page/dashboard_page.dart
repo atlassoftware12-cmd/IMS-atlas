@@ -1,25 +1,29 @@
 import 'dart:math' as math;
 
-import 'package:atlasims/core/extension/date_extension.dart';
 import 'package:atlasims/core/route/app_routes.dart';
 import 'package:atlasims/core/theme/app_colors.dart';
+import 'package:atlasims/core/theme/app_theme.dart';
 import 'package:atlasims/core/theme/app_typography.dart';
 import 'package:atlasims/core/utils/app_constants.dart';
 import 'package:atlasims/core/utils/money_utils.dart';
 import 'package:atlasims/core/widgets/error_state_widget.dart';
 import 'package:atlasims/core/widgets/loading_widget.dart';
 import 'package:atlasims/core/widgets/module_app_bar.dart';
+import 'package:atlasims/core/widgets/motion.dart';
+import 'package:atlasims/core/widgets/ui.dart';
 import 'package:atlasims/features/dashboard/bloc/dashboard_bloc.dart';
 import 'package:atlasims/features/dashboard/bloc/dashboard_event.dart';
 import 'package:atlasims/features/dashboard/bloc/dashboard_state.dart';
 import 'package:atlasims/features/dashboard/model/dashboard_stats_model.dart';
 import 'package:atlasims/features/pos/model/sale_model.dart';
+import 'package:atlasims/features/product/model/product_model.dart';
 import 'package:atlasims/features/settings/bloc/settings_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
-/// Executive & store-operations dashboard powered by real SQLite metrics.
+/// Store overview: today's numbers, the week's trend, and what needs action.
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
 
@@ -34,152 +38,75 @@ class _DashboardPageState extends State<DashboardPage> {
     context.read<DashboardBloc>().add(const LoadDashboardEvent());
   }
 
+  static String _greeting() {
+    final h = DateTime.now().hour;
+    if (h < 12) return 'Good morning';
+    if (h < 17) return 'Good afternoon';
+    return 'Good evening';
+  }
+
+  void _reload() =>
+      context.read<DashboardBloc>().add(const LoadDashboardEvent());
+
   @override
   Widget build(BuildContext context) {
-    final settings = context.watch<SettingsBloc>().state.settings;
-    final storeName = settings?.storeName ?? AppConstants.defaultStoreName;
-    final currencySymbol =
-        settings?.currencySymbol ?? AppConstants.defaultCurrencySymbol;
+    final currencySymbol = context.select<SettingsBloc, String>(
+      (b) =>
+          b.state.settings?.currencySymbol ??
+          AppConstants.defaultCurrencySymbol,
+    );
+    final isPhone = MediaQuery.sizeOf(context).width < 600;
 
     return Scaffold(
       appBar: ModuleAppBar(
-        title: '$storeName • Dashboard',
+        title: 'Dashboard',
+        subtitle:
+            '${_greeting()} · ${DateFormat('EEEE, d MMMM').format(DateTime.now())}',
         actions: [
           IconButton(
-            tooltip: 'Refresh metrics',
-            icon: const Icon(Icons.refresh),
-            onPressed: () =>
-                context.read<DashboardBloc>().add(const LoadDashboardEvent()),
+            tooltip: 'Refresh',
+            icon: const Icon(Icons.refresh_rounded),
+            onPressed: _reload,
+          ),
+          if (!isPhone) ...[
+            const SizedBox(width: AppSpace.sm),
+            OutlinedButton.icon(
+              onPressed: () => context.push(AppRoutes.productNew),
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: const Text('Add product'),
+            ),
+          ],
+          const SizedBox(width: AppSpace.sm),
+          FilledButton.icon(
+            onPressed: () => context.go(AppRoutes.pos),
+            icon: const Icon(Icons.point_of_sale_rounded, size: 18),
+            label: const Text('New sale'),
           ),
         ],
       ),
       body: BlocBuilder<DashboardBloc, DashboardState>(
         builder: (context, state) {
-          if (state.status == DashboardStatus.loading && state.stats == null) {
-            return const LoadingWidget(message: 'Loading store metrics...');
-          }
-          if (state.status == DashboardStatus.error && state.stats == null) {
-            return ErrorStateWidget(
-              message: state.errorMessage ?? 'Unable to load dashboard.',
-              onRetry: () =>
-                  context.read<DashboardBloc>().add(const LoadDashboardEvent()),
-            );
-          }
-
           final stats = state.stats;
           if (stats == null) {
-            return const LoadingWidget();
+            if (state.status == DashboardStatus.error) {
+              return ErrorStateWidget(
+                message: state.errorMessage ?? 'Unable to load dashboard.',
+                onRetry: _reload,
+              );
+            }
+            return const LoadingWidget(message: 'Loading store metrics...');
           }
 
           return RefreshIndicator(
-            onRefresh: () async {
-              context.read<DashboardBloc>().add(const LoadDashboardEvent());
-            },
+            onRefresh: () async => _reload(),
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: pagePadding(context),
               children: [
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    FilledButton.icon(
-                      onPressed: () => context.go(AppRoutes.pos),
-                      icon: const Icon(Icons.point_of_sale),
-                      label: const Text('Open POS Billing'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: () => context.push(AppRoutes.productNew),
-                      icon: const Icon(Icons.add),
-                      label: const Text('Add Product'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: () => context.go(AppRoutes.barcode),
-                      icon: const Icon(Icons.qr_code_2),
-                      label: const Text('Barcode Studio'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final columns = constraints.maxWidth >= 900
-                        ? 3
-                        : constraints.maxWidth >= 560
-                            ? 2
-                            : 1;
-                    final cards = [
-                      _KpiCard(
-                        title: 'Total Products',
-                        value: '${stats.totalProducts}',
-                        icon: Icons.inventory_2_outlined,
-                        color: AppColors.primary,
-                      ),
-                      _KpiCard(
-                        title: 'Total Stock Items',
-                        value: '${stats.totalStockItems}',
-                        icon: Icons.warehouse_outlined,
-                        color: AppColors.info,
-                      ),
-                      _KpiCard(
-                        title: "Today's Sales (${stats.todaySalesCount})",
-                        value: MoneyUtils.format(
-                          stats.todayRevenueMinor,
-                          currencySymbol: currencySymbol,
-                        ),
-                        icon: Icons.today_outlined,
-                        color: AppColors.secondary,
-                      ),
-                      _KpiCard(
-                        title: 'Total Revenue',
-                        value: MoneyUtils.format(
-                          stats.totalRevenueMinor,
-                          currencySymbol: currencySymbol,
-                        ),
-                        icon: Icons.payments_outlined,
-                        color: AppColors.success,
-                      ),
-                      _KpiCard(
-                        title: 'Low Stock Products',
-                        value: '${stats.lowStockProducts.length}',
-                        icon: Icons.warning_amber_rounded,
-                        color: AppColors.warning,
-                      ),
-                      _KpiCard(
-                        title: 'Out-of-Stock Products',
-                        value: '${stats.outOfStockProducts.length}',
-                        icon: Icons.error_outline,
-                        color: AppColors.danger,
-                      ),
-                    ];
-
-                    final itemWidth =
-                        (constraints.maxWidth - (12 * (columns - 1))) / columns;
-                    return Wrap(
-                      spacing: 12,
-                      runSpacing: 12,
-                      children: [
-                        for (final card in cards)
-                          SizedBox(width: itemWidth, child: card),
-                      ],
-                    );
-                  },
-                ),
-                const SizedBox(height: 16),
-                _SevenDaySalesChartCard(
-                  points: stats.last7DaysSales,
-                  currencySymbol: currencySymbol,
-                ),
-                const SizedBox(height: 16),
-                _TopSellingCard(
-                  products: stats.topSellingProducts,
-                  currencySymbol: currencySymbol,
-                ),
-                const SizedBox(height: 16),
-                _StockAlertsCard(stats: stats),
-                const SizedBox(height: 16),
-                _RecentSalesCard(
-                  sales: stats.recentSales,
-                  currencySymbol: currencySymbol,
+                PageBody(
+                  child: _DashboardContent(
+                    stats: stats,
+                    currencySymbol: currencySymbol,
+                  ),
                 ),
               ],
             ),
@@ -190,144 +117,344 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 }
 
-class _KpiCard extends StatelessWidget {
-  const _KpiCard({
-    required this.title,
-    required this.value,
-    required this.icon,
-    required this.color,
-  });
+class _DashboardContent extends StatelessWidget {
+  const _DashboardContent({required this.stats, required this.currencySymbol});
 
-  final String title;
-  final String value;
-  final IconData icon;
-  final Color color;
+  final DashboardStatsModel stats;
+  final String currencySymbol;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= 920;
+        const gap = SizedBox(height: AppSpace.lg, width: AppSpace.lg);
+
+        final chart = _WeekChart(
+          points: stats.last7DaysSales,
+          currencySymbol: currencySymbol,
+        );
+        final alerts = _StockAlerts(stats: stats);
+        final top = _TopSelling(
+          products: stats.topSellingProducts,
+          currencySymbol: currencySymbol,
+        );
+        final recent = _RecentSales(
+          sales: stats.recentSales,
+          currencySymbol: currencySymbol,
+        );
+
+        Widget enter(int i, Widget child) =>
+            FadeSlideIn(delay: Motion.step * (i * 2 + 4), child: child);
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, color: color),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: theme.textTheme.bodyMedium,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+            _MetricsStrip(stats: stats, currencySymbol: currencySymbol),
+            gap,
+            if (wide)
+              enter(
+                0,
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(flex: 3, child: chart),
+                      gap,
+                      Expanded(flex: 2, child: alerts),
+                    ],
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    value,
-                    style: AppTypography.tabular(theme.textTheme.titleLarge),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                ),
+              )
+            else ...[
+              enter(0, chart),
+              gap,
+              enter(1, alerts),
+            ],
+            gap,
+            if (wide)
+              enter(
+                1,
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(child: top),
+                      gap,
+                      Expanded(child: recent),
+                    ],
                   ),
-                ],
-              ),
-            ),
+                ),
+              )
+            else ...[
+              enter(2, top),
+              gap,
+              enter(3, recent),
+            ],
           ],
-        ),
-      ),
+        );
+      },
     );
   }
 }
 
-class _SevenDaySalesChartCard extends StatelessWidget {
-  const _SevenDaySalesChartCard({
-    required this.points,
-    required this.currencySymbol,
-  });
+/// Four headline numbers as colourful cards; today's sales leads on the
+/// brand gradient. Numbers count up when the dashboard loads.
+class _MetricsStrip extends StatelessWidget {
+  const _MetricsStrip({required this.stats, required this.currencySymbol});
+
+  final DashboardStatsModel stats;
+  final String currencySymbol;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final weekRevenue = stats.last7DaysSales.fold<int>(
+      0,
+      (s, d) => s + d.revenueMinor,
+    );
+    final weekCount = stats.last7DaysSales.fold<int>(
+      0,
+      (s, d) => s + d.salesCount,
+    );
+    final low = stats.lowStockProducts.length;
+    final out = stats.outOfStockProducts.length;
+    final attention = low + out;
+
+    String plural(int n, String one) => '$n $one${n == 1 ? '' : 's'}';
+    String money(num v) =>
+        MoneyUtils.format(v.round(), currencySymbol: currencySymbol);
+    String count(num v) => '${v.round()}';
+
+    final tiles = [
+      StatCard(
+        highlight: true,
+        label: "Today's sales",
+        value: stats.todayRevenueMinor,
+        format: money,
+        icon: Icons.trending_up_rounded,
+        color: p.brand,
+        footnote: plural(stats.todaySalesCount, 'sale'),
+        onTap: () => context.go(AppRoutes.sales),
+      ),
+      StatCard(
+        label: 'Last 7 days',
+        value: weekRevenue,
+        format: money,
+        icon: Icons.calendar_month_rounded,
+        color: p.info,
+        footnote: plural(weekCount, 'sale'),
+        onTap: () => context.go(AppRoutes.sales),
+      ),
+      StatCard(
+        label: 'Products',
+        value: stats.totalProducts,
+        format: count,
+        icon: Icons.inventory_2_rounded,
+        color: AppColors.swatches[5],
+        footnote: '${stats.totalStockItems} units in stock',
+        onTap: () => context.go(AppRoutes.products),
+      ),
+      StatCard(
+        label: 'Needs attention',
+        value: attention,
+        format: count,
+        icon: attention == 0
+            ? Icons.verified_rounded
+            : Icons.warning_amber_rounded,
+        color: attention == 0 ? p.positive : (out > 0 ? p.danger : p.warning),
+        footnote: attention == 0 ? 'All stocked' : '$low low · $out out',
+        footnoteColor: attention == 0
+            ? p.positive
+            : (out > 0 ? p.danger : p.warning),
+        onTap: () => context.go(AppRoutes.inventory),
+      ),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, c) {
+        final cols = c.maxWidth >= 720 ? 4 : 2;
+        const gap = AppSpace.lg;
+        final w = (c.maxWidth - gap * (cols - 1)) / cols;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (var i = 0; i < tiles.length; i++)
+              SizedBox(
+                width: w,
+                child: FadeSlideIn(
+                  delay: Motion.stagger(i),
+                  offset: const Offset(0, 18),
+                  scale: 0.96,
+                  child: tiles[i],
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _WeekChart extends StatefulWidget {
+  const _WeekChart({required this.points, required this.currencySymbol});
 
   final List<DailySalesPoint> points;
   final String currencySymbol;
 
   @override
+  State<_WeekChart> createState() => _WeekChartState();
+}
+
+class _WeekChartState extends State<_WeekChart> {
+  int? _hover;
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final p = context.palette;
+    final points = widget.points;
     final maxRevenue = points.fold<int>(
       1,
-      (maxVal, p) => math.max(maxVal, p.revenueMinor),
+      (m, d) => math.max(m, d.revenueMinor),
     );
+    final focus = _hover ?? (points.isEmpty ? null : points.length - 1);
+    final focused = focus == null ? null : points[focus];
+    final now = DateTime.now();
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Last 7 Days Revenue',
-              style: theme.textTheme.titleMedium,
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              height: 150,
-              child: Row(
+    String weekday(int i) {
+      final day = DateTime(
+        now.year,
+        now.month,
+        now.day,
+      ).subtract(Duration(days: points.length - 1 - i));
+      return i == points.length - 1 ? 'Today' : DateFormat('EEE').format(day);
+    }
+
+    return SectionCard(
+      title: 'Revenue',
+      subtitle: 'Last 7 days',
+      icon: Icons.insights_rounded,
+      trailing: focused == null
+          ? null
+          : Padding(
+              padding: const EdgeInsets.only(right: AppSpace.sm),
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  for (final point in points)
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            Text(
-                              point.revenueMinor == 0
-                                  ? '0'
-                                  : MoneyUtils.format(
-                                      point.revenueMinor,
-                                      currencySymbol: '',
-                                    ).trim(),
-                              style: theme.textTheme.labelSmall,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 4),
-                            Flexible(
-                              child: FractionallySizedBox(
-                                heightFactor: point.revenueMinor == 0
-                                    ? 0.04
-                                    : (point.revenueMinor / maxRevenue)
-                                        .clamp(0.08, 1.0),
-                                child: Container(
-                                  width: 24,
+                  Text(
+                    MoneyUtils.format(
+                      focused.revenueMinor,
+                      currencySymbol: widget.currencySymbol,
+                    ),
+                    style: AppTypography.tabular(
+                      theme.textTheme.titleMedium?.copyWith(color: p.brand),
+                    ),
+                  ),
+                  Text(
+                    '${weekday(focus!)} · ${focused.salesCount} '
+                    'sale${focused.salesCount == 1 ? '' : 's'}',
+                    style: theme.textTheme.labelSmall,
+                  ),
+                ],
+              ),
+            ),
+      child: SizedBox(
+        height: 180,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            for (var i = 0; i < points.length; i++)
+              Expanded(
+                child: MouseRegion(
+                  onEnter: (_) => setState(() => _hover = i),
+                  onExit: (_) => setState(() => _hover = null),
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTapDown: (_) => setState(() => _hover = i),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.bottomCenter,
+                              child: TweenAnimationBuilder<double>(
+                                tween: Tween(
+                                  begin: 0,
+                                  end: points[i].revenueMinor == 0
+                                      ? 0.02
+                                      : (points[i].revenueMinor / maxRevenue)
+                                            .clamp(0.04, 1.0),
+                                ),
+                                duration: Motion.of(
+                                  context,
+                                  Motion.slow + Motion.step * (i * 2),
+                                ),
+                                curve: Curves.easeOutBack,
+                                builder: (context, h, child) =>
+                                    FractionallySizedBox(
+                                      heightFactor: h.clamp(0.0, 1.0),
+                                      child: child,
+                                    ),
+                                child: AnimatedContainer(
+                                  duration: Motion.of(context, Motion.fast),
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 44,
+                                  ),
                                   decoration: BoxDecoration(
-                                    color: point.revenueMinor == 0
-                                        ? theme.colorScheme.outline
-                                        : theme.colorScheme.secondary,
-                                    borderRadius: BorderRadius.circular(6),
+                                    gradient: i == focus
+                                        ? const LinearGradient(
+                                            begin: Alignment.bottomCenter,
+                                            end: Alignment.topCenter,
+                                            colors: [
+                                              Color(0xFF4F46E5),
+                                              Color(0xFFA855F7),
+                                            ],
+                                          )
+                                        : null,
+                                    color: i == focus
+                                        ? null
+                                        : p.brand.withValues(alpha: 0.18),
+                                    borderRadius: BorderRadius.circular(8),
+                                    boxShadow: i == focus
+                                        ? [
+                                            BoxShadow(
+                                              color: p.brand.withValues(
+                                                alpha: 0.35,
+                                              ),
+                                              blurRadius: 12,
+                                              offset: const Offset(0, 4),
+                                            ),
+                                          ]
+                                        : null,
                                   ),
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 6),
-                            Text(
-                              point.dateLabel,
-                              style: theme.textTheme.labelSmall,
+                          ),
+                          const SizedBox(height: AppSpace.sm),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              weekday(i),
+                              maxLines: 1,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: i == focus ? p.brand : p.textTertiary,
+                                fontWeight: i == focus
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                              ),
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
-                ],
+                  ),
+                ),
               ),
-            ),
           ],
         ),
       ),
@@ -335,11 +462,73 @@ class _SevenDaySalesChartCard extends StatelessWidget {
   }
 }
 
-class _TopSellingCard extends StatelessWidget {
-  const _TopSellingCard({
-    required this.products,
-    required this.currencySymbol,
-  });
+class _StockAlerts extends StatelessWidget {
+  const _StockAlerts({required this.stats});
+
+  final DashboardStatsModel stats;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final alerts = <ProductModel>[
+      ...stats.outOfStockProducts,
+      ...stats.lowStockProducts,
+    ].take(6).toList();
+
+    final p = context.palette;
+    return SectionCard(
+      title: 'Stock alerts',
+      icon: Icons.notifications_active_rounded,
+      iconColor: alerts.isEmpty ? p.positive : p.warning,
+      subtitle: alerts.isEmpty
+          ? 'Everything is above its minimum'
+          : 'Below minimum level',
+      trailing: TextButton(
+        onPressed: () => context.go(AppRoutes.inventory),
+        child: const Text('Inventory'),
+      ),
+      bodyPadding: const EdgeInsets.only(bottom: AppSpace.sm),
+      child: alerts.isEmpty
+          ? const _EmptyNote(
+              icon: Icons.check_circle_outline_rounded,
+              text: 'No products need restocking.',
+            )
+          : Column(
+              children: [
+                for (final product in alerts)
+                  _Row(
+                    onTap: () =>
+                        context.push(AppRoutes.productDetail(product.id!)),
+                    leading: Expanded(
+                      child: Row(
+                        children: [
+                          InitialsAvatar(
+                            label: product.name,
+                            colorKey: product.categoryName,
+                            size: 32,
+                          ),
+                          const SizedBox(width: AppSpace.md),
+                          Expanded(
+                            child: Text(
+                              product.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleSmall,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    trailing: StockLevel(product: product),
+                  ),
+              ],
+            ),
+    );
+  }
+}
+
+class _TopSelling extends StatelessWidget {
+  const _TopSelling({required this.products, required this.currencySymbol});
 
   final List<TopSellingProduct> products;
   final String currencySymbol;
@@ -347,182 +536,239 @@ class _TopSellingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final maxQty = products.fold<int>(
-      1,
-      (maxVal, p) => math.max(maxVal, p.quantitySold),
-    );
+    final p = context.palette;
+    final maxQty = products.fold<int>(1, (m, e) => math.max(m, e.quantitySold));
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Top Selling Products', style: theme.textTheme.titleMedium),
-            const SizedBox(height: 12),
-            if (products.isEmpty)
-              Text(
-                'No sales data recorded yet.',
-                style: theme.textTheme.bodyMedium,
-              )
-            else
-              for (final item in products) ...[
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        item.productName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+    return SectionCard(
+      title: 'Top products',
+      subtitle: 'By units sold',
+      icon: Icons.local_fire_department_rounded,
+      iconColor: AppColors.swatches[7],
+      bodyPadding: const EdgeInsets.only(bottom: AppSpace.sm),
+      child: products.isEmpty
+          ? const _EmptyNote(
+              icon: Icons.bar_chart_rounded,
+              text: 'Sales will show up here.',
+            )
+          : Column(
+              children: [
+                for (final (rank, item) in products.indexed)
+                  _Row(
+                    leading: Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.productName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleSmall,
+                          ),
+                          const SizedBox(height: 6),
+                          TweenAnimationBuilder<double>(
+                            tween: Tween(
+                              begin: 0,
+                              end: item.quantitySold / maxQty,
+                            ),
+                            duration: Motion.of(
+                              context,
+                              Motion.slow * 2 + Motion.step * (rank * 2),
+                            ),
+                            curve: Curves.easeOutCubic,
+                            builder: (context, v, _) => ClipRRect(
+                              borderRadius: BorderRadius.circular(99),
+                              child: LinearProgressIndicator(
+                                value: v,
+                                minHeight: 6,
+                                color: AppColors
+                                    .swatches[rank % AppColors.swatches.length],
+                                backgroundColor: p.subtle,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    Text(
-                      '${item.quantitySold} sold • ${MoneyUtils.format(item.revenueMinor, currencySymbol: currencySymbol)}',
-                      style: AppTypography.tabular(theme.textTheme.labelLarge),
+                    trailing: SizedBox(
+                      width: 120,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            MoneyUtils.format(
+                              item.revenueMinor,
+                              currencySymbol: currencySymbol,
+                            ),
+                            style: AppTypography.tabular(
+                              theme.textTheme.titleSmall,
+                            ),
+                          ),
+                          Text(
+                            '${item.quantitySold} sold',
+                            style: AppTypography.tabular(
+                              theme.textTheme.labelSmall,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                LinearProgressIndicator(
-                  value: (item.quantitySold / maxQty).clamp(0.0, 1.0),
-                  borderRadius: BorderRadius.circular(4),
-                  minHeight: 7,
-                ),
-                const SizedBox(height: 10),
-              ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _StockAlertsCard extends StatelessWidget {
-  const _StockAlertsCard({required this.stats});
-
-  final DashboardStatsModel stats;
-
-  @override
-  Widget build(BuildContext context) {
-    final alerts = [...stats.outOfStockProducts, ...stats.lowStockProducts]
-        .take(5)
-        .toList();
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Low & Out-of-Stock Alerts',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleMedium,
                   ),
-                ),
-                const SizedBox(width: 8),
-                TextButton(
-                  onPressed: () => context.go(AppRoutes.inventory),
-                  child: const Text('Manage Stock'),
-                ),
               ],
             ),
-            if (alerts.isEmpty)
-              const Text('All products are adequately stocked.')
-            else
-              for (final p in alerts)
-                ListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(
-                    p.isOutOfStock
-                        ? Icons.error_outline
-                        : Icons.warning_amber_rounded,
-                    color:
-                        p.isOutOfStock ? AppColors.danger : AppColors.warning,
-                  ),
-                  title: Text(
-                    p.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  trailing: Text(
-                    '${p.stockQuantity} ${p.unit} (Min: ${p.minStockLevel})',
-                    style: AppTypography.tabular(
-                      Theme.of(context).textTheme.labelLarge,
-                    ),
-                  ),
-                ),
-          ],
-        ),
-      ),
     );
   }
 }
 
-class _RecentSalesCard extends StatelessWidget {
-  const _RecentSalesCard({
-    required this.sales,
-    required this.currencySymbol,
-  });
+class _RecentSales extends StatelessWidget {
+  const _RecentSales({required this.sales, required this.currencySymbol});
 
   final List<SaleModel> sales;
   final String currencySymbol;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+    final theme = Theme.of(context);
+    final today = DateTime.now();
+
+    String when(String iso) {
+      final d = DateTime.tryParse(iso);
+      if (d == null) return iso;
+      final sameDay =
+          d.year == today.year && d.month == today.month && d.day == today.day;
+      return sameDay
+          ? DateFormat('h:mm a').format(d)
+          : DateFormat('d MMM, h:mm a').format(d);
+    }
+
+    return SectionCard(
+      title: 'Recent sales',
+      subtitle: 'Latest invoices',
+      icon: Icons.receipt_long_rounded,
+      iconColor: context.palette.positive,
+      trailing: TextButton(
+        onPressed: () => context.go(AppRoutes.sales),
+        child: const Text('View all'),
+      ),
+      bodyPadding: const EdgeInsets.only(bottom: AppSpace.sm),
+      child: sales.isEmpty
+          ? const _EmptyNote(
+              icon: Icons.receipt_long_outlined,
+              text: 'No sales yet. Start one from Point of Sale.',
+            )
+          : Column(
               children: [
-                Expanded(
-                  child: Text(
-                    'Recent Sales',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleMedium,
+                for (final sale in sales)
+                  _Row(
+                    leading: Expanded(
+                      child: Row(
+                        children: [
+                          InitialsAvatar(
+                            label: sale.customerName ?? 'Walk in',
+                            size: 34,
+                            circle: true,
+                          ),
+                          const SizedBox(width: AppSpace.md),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  sale.customerName ?? 'Walk-in customer',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleSmall,
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${when(sale.createdAt)} · '
+                                  '${sale.totalItems} item${sale.totalItems == 1 ? '' : 's'}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.labelSmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        PaymentPill(sale.paymentMethod),
+                        const SizedBox(width: AppSpace.md),
+                        Text(
+                          MoneyUtils.format(
+                            sale.grandTotalMinor,
+                            currencySymbol: currencySymbol,
+                          ),
+                          style: AppTypography.tabular(
+                            theme.textTheme.titleSmall,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                TextButton(
-                  onPressed: () => context.go(AppRoutes.sales),
-                  child: const Text('View All'),
-                ),
               ],
             ),
-            if (sales.isEmpty)
-              const Text('No completed invoices yet.')
-            else
-              for (final sale in sales)
-                ListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(sale.invoiceNumber),
-                  subtitle: Text(
-                    '${sale.totalItems} items • '
-                    '${DateTime.tryParse(sale.createdAt)?.formattedDateTime ?? sale.createdAt}',
-                  ),
-                  trailing: Text(
-                    MoneyUtils.format(
-                      sale.grandTotalMinor,
-                      currencySymbol: currencySymbol,
-                    ),
-                    style: AppTypography.tabular(
-                      Theme.of(context).textTheme.labelLarge,
-                    ),
-                  ),
-                ),
+    );
+  }
+}
+
+/// A list row inside a [SectionCard]: aligned with the card's padding and
+/// highlighted on hover when tappable.
+class _Row extends StatelessWidget {
+  const _Row({required this.leading, required this.trailing, this.onTap});
+
+  final Widget leading;
+  final Widget trailing;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.xl - 4,
+          vertical: 10,
+        ),
+        child: Row(
+          children: [
+            leading,
+            const SizedBox(width: AppSpace.lg),
+            trailing,
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _EmptyNote extends StatelessWidget {
+  const _EmptyNote({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.xl - 4,
+        AppSpace.sm,
+        AppSpace.xl - 4,
+        AppSpace.lg,
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: p.textTertiary),
+          const SizedBox(width: AppSpace.sm),
+          Expanded(
+            child: Text(text, style: Theme.of(context).textTheme.bodySmall),
+          ),
+        ],
       ),
     );
   }

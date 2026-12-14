@@ -34,8 +34,8 @@ void main() {
     await tester.pumpWidget(const AtlasImsApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('Total Products'), findsOneWidget);
-    expect(find.text('Open POS Billing'), findsOneWidget);
+    expect(find.text("Today's sales"), findsOneWidget);
+    expect(find.text('New sale'), findsOneWidget);
 
     // Open drawer on default test viewport (800x600 is < 840) and open Settings.
     await tester.tap(find.byTooltip('Open navigation menu'));
@@ -44,7 +44,7 @@ void main() {
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Store & POS Configuration'), findsOneWidget);
+    expect(find.text('Store details'), findsOneWidget);
     expect(find.byType(SegmentedButton<ThemeMode>), findsOneWidget);
   });
 
@@ -61,61 +61,71 @@ void main() {
 
     // Verify Dashboard renders cleanly on 360x640 (including Stock Alerts & Recent Sales headers)
     await tester.scrollUntilVisible(
-      find.text('Low & Out-of-Stock Alerts'),
+      find.text('Stock alerts'),
       250,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Low & Out-of-Stock Alerts'), findsOneWidget);
+    expect(find.text('Stock alerts'), findsOneWidget);
     await tester.pumpAndSettle();
 
     // Navigate to POS tab on mobile NavigationBar
-    await tester.tap(find.text('POS'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('POS'),
+      ),
+    );
     await tester.pumpAndSettle();
-    expect(find.text('POS / Scan & Billing'), findsOneWidget);
+    expect(find.text('Point of Sale'), findsOneWidget);
 
     // Open camera preview panel on compact 360x640 screen -> must not overflow
-    await tester.tap(find.text('Open Cam'));
+    await tester.tap(find.byTooltip('Scan with camera'));
     await tester.pumpAndSettle();
-    expect(find.text('Hide Cam'), findsOneWidget);
+    expect(find.byTooltip('Close camera'), findsOneWidget);
 
     // Hide camera, open Discount and Tax dialogs and test Cancel + Apply without controller disposal crash
-    await tester.tap(find.text('Hide Cam'));
+    await tester.tap(find.byTooltip('Close camera'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Discount (tap to edit)'));
+    await tester.tap(find.text('Discount'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Discount (tap to edit)'));
+    await tester.tap(find.text('Discount'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).last, '25');
     await tester.tap(find.text('Apply'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.textContaining('Tax ('));
+    await tester.tap(find.text('Tax 0%'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.textContaining('Tax ('));
+    await tester.tap(find.text('Tax 0%'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).last, '13');
     await tester.tap(find.text('Apply'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Tax (13.00%'), findsOneWidget);
+    expect(find.text('Tax 13%'), findsOneWidget);
 
     // Re-open camera and simulate software keyboard open -> must not overflow
-    await tester.tap(find.text('Open Cam'));
+    await tester.tap(find.byTooltip('Scan with camera'));
     await tester.pumpAndSettle();
     tester.view.viewInsets = const FakeViewPadding(bottom: 260);
     addTearDown(tester.view.resetViewInsets);
     await tester.pumpAndSettle();
-    expect(find.text('Hide Cam'), findsOneWidget);
+    expect(find.byTooltip('Close camera'), findsOneWidget);
     tester.view.resetViewInsets();
 
     // Open Add Product from Products tab on 360x640 -> Unit dropdown must not overflow
-    await tester.tap(find.text('Products'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Products'),
+      ),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
