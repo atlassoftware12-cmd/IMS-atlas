@@ -33,7 +33,8 @@ class PosScannerPanel extends StatefulWidget {
   State<PosScannerPanel> createState() => _PosScannerPanelState();
 }
 
-class _PosScannerPanelState extends State<PosScannerPanel> {
+class _PosScannerPanelState extends State<PosScannerPanel>
+    with WidgetsBindingObserver {
   final _barcodeController = TextEditingController();
   final _barcodeFocusNode = FocusNode();
   MobileScannerController? _controller;
@@ -50,10 +51,40 @@ class _PosScannerPanelState extends State<PosScannerPanel> {
       defaultTargetPlatform == TargetPlatform.windows ||
       defaultTargetPlatform == TargetPlatform.linux;
 
+  /// False while another tab is showing: tabs stay alive in the
+  /// background, and a hidden POS camera would block scanning elsewhere.
+  bool _visible = true;
+
+  /// False while the app is in the background.
+  bool _foreground = true;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _syncController();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = TickerMode.valuesOf(context).enabled;
+    if (visible != _visible) {
+      _visible = visible;
+      _syncController();
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final foreground = state == AppLifecycleState.resumed;
+    if (state == AppLifecycleState.resumed ||
+        state == AppLifecycleState.inactive) {
+      if (foreground != _foreground) {
+        setState(() => _foreground = foreground);
+        _syncController();
+      }
+    }
   }
 
   @override
@@ -64,21 +95,35 @@ class _PosScannerPanelState extends State<PosScannerPanel> {
     }
   }
 
+  bool get _wantCamera =>
+      widget.isCameraActive && _supportsCamera && _visible && _foreground;
+
+  /// Creates the camera only while it's wanted and disposes it otherwise,
+  /// so the device camera is free whenever this preview isn't on screen.
   void _syncController() {
-    if (widget.isCameraActive && _supportsCamera && _controller == null) {
+    if (_wantCamera && _controller == null) {
       _controller = MobileScannerController(
         formats: kRetailBarcodeFormats,
         cameraResolution: kScannerResolution,
         detectionSpeed: DetectionSpeed.normal,
       );
-    } else if (!widget.isCameraActive && _controller != null) {
+    } else if (!_wantCamera && _controller != null) {
       _controller?.dispose();
       _controller = null;
     }
   }
 
+  void _restartCamera() {
+    setState(() {
+      _controller?.dispose();
+      _controller = null;
+      _syncController();
+    });
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _controller?.dispose();
     _barcodeController.dispose();
     _barcodeFocusNode.dispose();
@@ -189,8 +234,9 @@ class _PosScannerPanelState extends State<PosScannerPanel> {
                           }
                         }
                       },
-                      errorBuilder: (context, error, child) => _CameraNote(
-                        text: 'Camera unavailable (${error.errorCode.name}).',
+                      errorBuilder: (context, error, child) => ScannerErrorView(
+                        error: error,
+                        onRetry: _restartCamera,
                       ),
                     )
                   : const _CameraNote(

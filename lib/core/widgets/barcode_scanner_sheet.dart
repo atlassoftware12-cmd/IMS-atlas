@@ -21,6 +21,66 @@ const List<BarcodeFormat> kRetailBarcodeFormats = [
 /// can't do 1080p fall back to their closest size.
 const Size kScannerResolution = Size(1920, 1080);
 
+/// Plain-language reason the camera couldn't start, with what to do next.
+String cameraErrorMessage(MobileScannerException error) {
+  return switch (error.errorCode) {
+    MobileScannerErrorCode.permissionDenied =>
+      'Camera access is off. Allow the camera for AtlasIMS in your '
+          "device's Settings, then tap Try again.",
+    MobileScannerErrorCode.unsupported =>
+      'No camera found on this device. Type the barcode or use a USB '
+          'scanner.',
+    _ =>
+      'The camera is busy or could not start. Close other apps using the '
+          'camera, then tap Try again.',
+  };
+}
+
+/// Shown in place of the camera preview when it fails, with a retry.
+class ScannerErrorView extends StatelessWidget {
+  const ScannerErrorView({super.key, required this.error, this.onRetry});
+
+  final MobileScannerException error;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ColoredBox(
+      color: theme.colorScheme.surfaceContainerHighest,
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.no_photography_outlined,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                cameraErrorMessage(error),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall,
+              ),
+              if (onRetry != null &&
+                  error.errorCode != MobileScannerErrorCode.unsupported) ...[
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: onRetry,
+                  icon: const Icon(Icons.refresh, size: 16),
+                  label: const Text('Try again'),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Opens a modal bottom sheet to scan a single product barcode via camera
 /// or enter it manually as fallback.
 Future<String?> showSingleBarcodeScannerSheet(
@@ -45,8 +105,8 @@ class _SingleBarcodeScannerSheet extends StatefulWidget {
       _SingleBarcodeScannerSheetState();
 }
 
-class _SingleBarcodeScannerSheetState
-    extends State<_SingleBarcodeScannerSheet> {
+class _SingleBarcodeScannerSheetState extends State<_SingleBarcodeScannerSheet>
+    with WidgetsBindingObserver {
   final _manualController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
   MobileScannerController? _scannerController;
@@ -67,11 +127,32 @@ class _SingleBarcodeScannerSheetState
         cameraResolution: kScannerResolution,
         detectionSpeed: DetectionSpeed.noDuplicates,
       );
+      WidgetsBinding.instance.addObserver(this);
+    }
+  }
+
+  // Release the camera while the app is in the background (calls, app
+  // switching, screen lock) and take it back on return; otherwise Android
+  // keeps it and the scanner fails with a generic error.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final c = _scannerController;
+    if (c == null) return;
+    switch (state) {
+      case AppLifecycleState.resumed:
+        c.start().catchError((Object _) {});
+      case AppLifecycleState.inactive:
+        c.stop().catchError((Object _) {});
+      case AppLifecycleState.detached:
+      case AppLifecycleState.hidden:
+      case AppLifecycleState.paused:
+        break;
     }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _scannerController?.dispose();
     _manualController.dispose();
     super.dispose();
@@ -130,20 +211,11 @@ class _SingleBarcodeScannerSheetState
                       }
                     }
                   },
-                  errorBuilder: (context, error, child) {
-                    return ColoredBox(
-                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                      child: Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Text(
-                            'Camera unavailable (${error.errorCode.name}). Enter barcode manually below.',
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      ),
-                    );
-                  },
+                  errorBuilder: (context, error, child) => ScannerErrorView(
+                    error: error,
+                    onRetry: () =>
+                        _scannerController?.start().catchError((Object _) {}),
+                  ),
                 ),
               ),
             ),
