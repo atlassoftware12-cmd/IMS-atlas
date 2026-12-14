@@ -11,10 +11,15 @@ class DatabaseService {
   DatabaseService({
     this._databaseFactory,
     this._databasePathOverride,
-  });
+    int? version,
+  }) : _version = version ?? AppConstants.databaseVersion;
 
   final DatabaseFactory? _databaseFactory;
   final String? _databasePathOverride;
+
+  /// Schema version to open. Only tests pass a value, to build an older
+  /// schema and then exercise the migrations on it.
+  final int _version;
   Database? _database;
 
   /// Returns an open [Database] instance, initializing it lazily if needed.
@@ -57,19 +62,31 @@ class DatabaseService {
     return factory.openDatabase(
       path,
       options: OpenDatabaseOptions(
-        version: AppConstants.databaseVersion,
-        onConfigure: _onConfigure,
+        version: _version,
         onCreate: _onCreate,
         onUpgrade: _onUpgrade,
+        onOpen: _onOpen,
       ),
     );
   }
 
-  Future<void> _onConfigure(Database db) async {
+  /// Foreign keys are switched on only after create/upgrade has finished.
+  /// Migrations that rebuild a table (SQLite cannot alter a CHECK constraint)
+  /// must run with foreign keys off, or dropping the old table would cascade
+  /// into child rows. The PRAGMA cannot be changed inside the transaction
+  /// sqflite wraps create/upgrade in, so it is left off until here.
+  Future<void> _onOpen(Database db) async {
     await db.execute('PRAGMA foreign_keys = ON');
   }
 
+  /// Builds the version 1 schema, then applies every migration up to
+  /// [version], so fresh installs and upgrades end at the same schema.
   Future<void> _onCreate(Database db, int version) async {
+    await _createSchemaV1(db);
+    await _onUpgrade(db, 1, version);
+  }
+
+  Future<void> _createSchemaV1(Database db) async {
     final batch = db.batch();
 
     // 1. Categories
@@ -245,18 +262,110 @@ class DatabaseService {
     await batch.commit(noResult: true);
   }
 
-  /// Versioned migration runner for future schema updates.
+  /// Versioned migration runner. sqflite already runs this inside a
+  /// transaction, so a failed migration rolls back the whole upgrade.
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
     for (var version = oldVersion + 1; version <= newVersion; version++) {
       final migration = _migrations[version];
       if (migration != null) {
-        await db.transaction((txn) => migration(txn));
+        await migration(db);
+      }
+    }
+    if (newVersion > oldVersion) {
+      final violations = await db.rawQuery('PRAGMA foreign_key_check');
+      if (violations.isNotEmpty) {
+        throw StateError(
+          'Schema migration left ${violations.length} foreign key violations.',
+        );
       }
     }
   }
 
-  static final Map<int, Future<void> Function(Transaction txn)> _migrations = {
-    // Example for future version 2:
-    // 2: (txn) async { ... },
+  static final Map<int, Future<void> Function(DatabaseExecutor db)>
+      _migrations = {
+    2: _migrateV2AllowNegativeStock,
   };
+
+  /// v2: drops the `>= 0` CHECKs on stock columns so that "allow negative
+  /// stock" overselling is recorded truthfully instead of being clamped to 0.
+  /// SQLite cannot alter a CHECK, so both tables are rebuilt and copied.
+  static Future<void> _migrateV2AllowNegativeStock(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE products_v2 (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        sku TEXT,
+        barcode TEXT,
+        barcode_format TEXT,
+        category_id INTEGER REFERENCES ${DatabaseTables.categories}(id) ON DELETE SET NULL,
+        brand TEXT,
+        purchase_price_minor INTEGER NOT NULL DEFAULT 0 CHECK (purchase_price_minor >= 0),
+        selling_price_minor INTEGER NOT NULL DEFAULT 0 CHECK (selling_price_minor >= 0),
+        stock_quantity INTEGER NOT NULL DEFAULT 0,
+        min_stock_level INTEGER NOT NULL DEFAULT 5 CHECK (min_stock_level >= 0),
+        unit TEXT NOT NULL DEFAULT 'pcs',
+        description TEXT,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    ''');
+    const productColumns = 'id, name, sku, barcode, barcode_format, '
+        'category_id, brand, purchase_price_minor, selling_price_minor, '
+        'stock_quantity, min_stock_level, unit, description, is_active, '
+        'created_at, updated_at';
+    await db.execute(
+      'INSERT INTO products_v2 ($productColumns) '
+      'SELECT $productColumns FROM ${DatabaseTables.products}',
+    );
+    await db.execute('DROP TABLE ${DatabaseTables.products}');
+    await db.execute(
+      'ALTER TABLE products_v2 RENAME TO ${DatabaseTables.products}',
+    );
+    await db.execute('''
+      CREATE UNIQUE INDEX idx_products_barcode
+      ON ${DatabaseTables.products}(barcode)
+      WHERE barcode IS NOT NULL AND barcode != ''
+    ''');
+    await db.execute('''
+      CREATE UNIQUE INDEX idx_products_sku
+      ON ${DatabaseTables.products}(sku)
+      WHERE sku IS NOT NULL AND sku != ''
+    ''');
+    await db.execute(
+      'CREATE INDEX idx_products_name ON ${DatabaseTables.products}(name)',
+    );
+    await db.execute(
+      'CREATE INDEX idx_products_category_id '
+      'ON ${DatabaseTables.products}(category_id)',
+    );
+
+    await db.execute('''
+      CREATE TABLE stock_movements_v2 (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        product_id INTEGER NOT NULL REFERENCES ${DatabaseTables.products}(id) ON DELETE CASCADE,
+        previous_quantity INTEGER NOT NULL,
+        new_quantity INTEGER NOT NULL,
+        quantity_changed INTEGER NOT NULL,
+        transaction_type TEXT NOT NULL,
+        reason TEXT NOT NULL,
+        reference_id TEXT,
+        created_at TEXT NOT NULL
+      )
+    ''');
+    const movementColumns = 'id, product_id, previous_quantity, new_quantity, '
+        'quantity_changed, transaction_type, reason, reference_id, created_at';
+    await db.execute(
+      'INSERT INTO stock_movements_v2 ($movementColumns) '
+      'SELECT $movementColumns FROM ${DatabaseTables.stockMovements}',
+    );
+    await db.execute('DROP TABLE ${DatabaseTables.stockMovements}');
+    await db.execute(
+      'ALTER TABLE stock_movements_v2 RENAME TO ${DatabaseTables.stockMovements}',
+    );
+    await db.execute('''
+      CREATE INDEX idx_stock_movements_product_id
+      ON ${DatabaseTables.stockMovements}(product_id, created_at DESC)
+    ''');
+  }
 }

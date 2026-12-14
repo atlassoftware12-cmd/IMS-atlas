@@ -100,7 +100,10 @@ class InventoryLocalDataSourceImpl implements InventoryLocalDataSource {
           StockAdjustmentType.setExact => quantity,
         };
 
-        if (nextQty < 0) {
+        // Stock can already be negative after an allowed oversell. Restocks
+        // must still be accepted then; only manual reductions are blocked.
+        final isReduction = nextQty < prevQty;
+        if (nextQty < 0 && isReduction) {
           throw InsufficientStockException(
             'Cannot reduce "$productName" below 0 (current stock: $prevQty).',
           );

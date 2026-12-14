@@ -33,7 +33,7 @@ class ProductLocalDataSourceImpl implements ProductLocalDataSource {
   Future<List<ProductModel>> getProducts(ProductFilter filter) async {
     try {
       final db = await _databaseService.database;
-      final whereClauses = <String>[];
+      final whereClauses = <String>['p.is_active = 1'];
       final whereArgs = <Object?>[];
 
       final query = filter.searchQuery.trim();
@@ -63,8 +63,7 @@ class ProductLocalDataSourceImpl implements ProductLocalDataSource {
           whereClauses.add('p.stock_quantity <= 0');
       }
 
-      final whereSql =
-          whereClauses.isEmpty ? '' : 'WHERE ${whereClauses.join(' AND ')}';
+      final whereSql = 'WHERE ${whereClauses.join(' AND ')}';
 
       final orderBySql = switch (filter.sortBy) {
         ProductSortBy.nameAsc => 'ORDER BY p.name COLLATE NOCASE ASC',
@@ -122,7 +121,7 @@ class ProductLocalDataSourceImpl implements ProductLocalDataSource {
     try {
       final db = await _databaseService.database;
       final rows = await db.rawQuery(
-        '$_selectWithCategory WHERE p.barcode = ? LIMIT 1',
+        '$_selectWithCategory WHERE p.barcode = ? AND p.is_active = 1 LIMIT 1',
         [normalized],
       );
       if (rows.isEmpty) {
@@ -142,6 +141,9 @@ class ProductLocalDataSourceImpl implements ProductLocalDataSource {
   @override
   Future<ProductModel> createProduct(ProductModel product) async {
     _validateProduct(product);
+    if (product.stockQuantity < 0) {
+      throw const ValidationException('Stock quantity cannot be negative.');
+    }
     final now = DateTime.now().toIso8601String();
     final normalized = product.copyWith(
       name: product.name.trim(),
@@ -181,7 +183,7 @@ class ProductLocalDataSourceImpl implements ProductLocalDataSource {
         return id;
       });
 
-      return getProductById(insertedId);
+      return await getProductById(insertedId);
     } on AppException {
       rethrow;
     } on DatabaseException catch (error) {
@@ -229,31 +231,23 @@ class ProductLocalDataSourceImpl implements ProductLocalDataSource {
           excludeProductId: productId,
         );
 
-        final previousQty = existingRows.first['stock_quantity'] as int;
-        final newQty = normalized.stockQuantity;
+        // Stock is deliberately not written here. The editor's copy may be
+        // stale (a sale can happen while the form is open), and writing it
+        // back would undo that sale. Stock changes go through checkout and
+        // inventory adjustments, which read the live value in a transaction.
+        final values = normalized.toDbMap()
+          ..remove('stock_quantity')
+          ..remove('created_at');
 
         await txn.update(
           DatabaseTables.products,
-          normalized.toDbMap(),
+          values,
           where: 'id = ?',
           whereArgs: [productId],
         );
-
-        if (newQty != previousQty) {
-          await txn.insert(DatabaseTables.stockMovements, {
-            'product_id': productId,
-            'previous_quantity': previousQty,
-            'new_quantity': newQty,
-            'quantity_changed': newQty - previousQty,
-            'transaction_type': 'ADJUSTMENT',
-            'reason': 'Updated from product editor',
-            'reference_id': null,
-            'created_at': now,
-          });
-        }
       });
 
-      return getProductById(productId);
+      return await getProductById(productId);
     } on AppException {
       rethrow;
     } on DatabaseException catch (error) {
@@ -264,16 +258,25 @@ class ProductLocalDataSourceImpl implements ProductLocalDataSource {
     }
   }
 
+  /// Archives the product instead of deleting the row, so its stock
+  /// movement history (which cascades on delete) is kept. Barcode and SKU are
+  /// released so they can be reused; past invoices keep their own copies.
   @override
   Future<void> deleteProduct(int id) async {
     try {
       final db = await _databaseService.database;
-      final deleted = await db.delete(
+      final archived = await db.update(
         DatabaseTables.products,
-        where: 'id = ?',
+        {
+          'is_active': 0,
+          'barcode': null,
+          'sku': null,
+          'updated_at': DateTime.now().toIso8601String(),
+        },
+        where: 'id = ? AND is_active = 1',
         whereArgs: [id],
       );
-      if (deleted == 0) {
+      if (archived == 0) {
         throw NotFoundException('Product #$id was not found.');
       }
     } on AppException {
@@ -400,9 +403,6 @@ class ProductLocalDataSourceImpl implements ProductLocalDataSource {
     }
     if (product.sellingPriceMinor < 0) {
       throw const ValidationException('Selling price cannot be negative.');
-    }
-    if (product.stockQuantity < 0) {
-      throw const ValidationException('Stock quantity cannot be negative.');
     }
     if (product.minStockLevel < 0) {
       throw const ValidationException('Minimum stock level cannot be negative.');

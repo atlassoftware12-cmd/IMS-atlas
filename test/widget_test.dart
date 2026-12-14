@@ -120,6 +120,6 @@ void main() {
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
     expect(find.text('Unit'), findsOneWidget);
-    expect(find.text('Stock Quantity *'), findsOneWidget);
+    expect(find.text('Opening Stock *'), findsOneWidget);
   });
 }

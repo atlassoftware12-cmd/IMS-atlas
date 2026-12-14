@@ -23,6 +23,7 @@ class PosScannerPanel extends StatefulWidget {
 
 class _PosScannerPanelState extends State<PosScannerPanel> {
   final _barcodeController = TextEditingController();
+  final _barcodeFocusNode = FocusNode();
   MobileScannerController? _controller;
 
   bool get _supportsCamera =>
@@ -61,6 +62,7 @@ class _PosScannerPanelState extends State<PosScannerPanel> {
   void dispose() {
     _controller?.dispose();
     _barcodeController.dispose();
+    _barcodeFocusNode.dispose();
     super.dispose();
   }
 
@@ -69,6 +71,8 @@ class _PosScannerPanelState extends State<PosScannerPanel> {
     if (code.isEmpty) return;
     widget.onBarcodeDetected(code, fromCamera: false);
     _barcodeController.clear();
+    // Keep focus so the next USB/Bluetooth scanner read lands here too.
+    _barcodeFocusNode.requestFocus();
   }
 
   @override
@@ -164,6 +168,7 @@ class _PosScannerPanelState extends State<PosScannerPanel> {
                 Expanded(
                   child: TextField(
                     controller: _barcodeController,
+                    focusNode: _barcodeFocusNode,
                     decoration: const InputDecoration(
                       isDense: true,
                       hintText: 'Scan or enter exact barcode...',

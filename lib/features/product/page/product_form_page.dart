@@ -395,16 +395,27 @@ class _ProductFormPageState extends State<ProductFormPage> {
                 Row(
                   children: [
                     Expanded(
+                      // When editing, stock is read-only: saving the form must
+                      // not overwrite sales made while it was open. Stock is
+                      // changed from the Inventory screen instead.
                       child: TextFormField(
                         controller: _stockController,
+                        readOnly: widget.isEditing,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Stock Quantity *',
+                        decoration: InputDecoration(
+                          labelText: widget.isEditing
+                              ? 'Stock Quantity'
+                              : 'Opening Stock *',
+                          helperText: widget.isEditing
+                              ? 'Change stock from Inventory'
+                              : null,
                         ),
-                        validator: (v) => Validators.nonNegativeInt(
-                          v,
-                          fieldName: 'Stock Quantity',
-                        ),
+                        validator: widget.isEditing
+                            ? null
+                            : (v) => Validators.nonNegativeInt(
+                                  v,
+                                  fieldName: 'Opening Stock',
+                                ),
                       ),
                     ),
                     const SizedBox(width: 12),

@@ -105,4 +105,47 @@ void main() {
     final history = historyRes.getOrElse(() => []);
     expect(history.length, 3);
   });
+
+  test('restock is accepted when stock is negative after an oversell',
+      () async {
+    final now = DateTime.now().toIso8601String();
+    final product = await productDataSource.createProduct(
+      ProductModel(
+        name: 'Eggs',
+        sellingPriceMinor: 1500,
+        stockQuantity: 0,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+    final db = await dbService.database;
+    await db.update(
+      'products',
+      {'stock_quantity': -3},
+      where: 'id = ?',
+      whereArgs: [product.id],
+    );
+
+    final restock = await inventoryRepository.adjustStock(
+      productId: product.id!,
+      adjustmentType: StockAdjustmentType.restock,
+      quantity: 2,
+      reason: 'Partial delivery',
+    );
+    final m = restock.getOrElse(() => throw StateError('expected movement'));
+    expect(m.previousQuantity, -3);
+    expect(m.newQuantity, -1);
+
+    // Further manual reductions are still blocked while below zero.
+    final damage = await inventoryRepository.adjustStock(
+      productId: product.id!,
+      adjustmentType: StockAdjustmentType.damage,
+      quantity: 1,
+      reason: 'Broken',
+    );
+    damage.fold(
+      (f) => expect(f, isA<InsufficientStockFailure>()),
+      (_) => fail('Expected InsufficientStockFailure'),
+    );
+  });
 }
