@@ -26,6 +26,7 @@ class Licence {
     this.latestVersion,
     this.updateUrl,
     this.updateNote,
+    this.downloadBase = AppConstants.downloadBase,
   });
 
   factory Licence.fromJson(Map<String, dynamic> j) => Licence(
@@ -44,6 +45,7 @@ class Licence {
     latestVersion: j['latest_version'] as String?,
     updateUrl: j['update_url'] as String?,
     updateNote: j['update_note'] as String?,
+    downloadBase: j['download_base'] as String? ?? AppConstants.downloadBase,
   );
 
   final String email;
@@ -62,6 +64,9 @@ class Licence {
   final String? updateUrl;
   final String? updateNote;
 
+  /// Folder URL holding the release files (see `updateAssetName`).
+  final String downloadBase;
+
   bool get isTrial => plan != 'paid';
 
   Map<String, dynamic> toJson() => {
@@ -78,6 +83,7 @@ class Licence {
     'latest_version': latestVersion,
     'update_url': updateUrl,
     'update_note': updateNote,
+    'download_base': downloadBase,
   };
 }
 

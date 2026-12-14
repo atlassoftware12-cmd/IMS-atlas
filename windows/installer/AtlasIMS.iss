@@ -27,6 +27,10 @@ WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequiredOverridesAllowed=dialog
+; In-app updates run this installer with /VERYSILENT while AtlasIMS is open:
+; close it, replace the files, then start it again.
+CloseApplications=yes
+RestartApplications=no
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"
@@ -40,3 +44,4 @@ Name: "{autodesktop}\AtlasIMS"; Filename: "{app}\atlasims.exe"; Tasks: desktopic
 
 [Run]
 Filename: "{app}\atlasims.exe"; Description: "Open AtlasIMS"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\atlasims.exe"; Flags: nowait; Check: WizardSilent

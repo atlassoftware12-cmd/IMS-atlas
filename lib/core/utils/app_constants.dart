@@ -9,6 +9,10 @@ abstract final class AppConstants {
   static const String appVersion = '1.1.0';
 
   /// AtlasIMS licence server (Cloudflare Worker in /server).
+  /// Release files for in-app updates (the server can override this).
+  static const String downloadBase =
+      'https://github.com/atlassoftware12-cmd/IMS-atlas/releases/latest/download/';
+
   static const String licenceServerUrl =
       'https://atlasims-api.atlassoftware12.workers.dev';
   static const String defaultStoreName = 'ATLAS STORE';

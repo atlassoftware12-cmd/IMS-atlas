@@ -76,6 +76,7 @@ class _AtlasImsAppState extends State<AtlasImsApp> {
             routerConfig: _router,
             builder: (context, child) => LicenceGate(
               service: sl<LicenceService>(),
+              navigatorKey: AppRouter.rootNavigatorKey,
               child: child ?? const SizedBox.shrink(),
             ),
           );

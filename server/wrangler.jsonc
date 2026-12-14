@@ -15,7 +15,9 @@
     // apps on an older version show "A new version is available".
     "LATEST_VERSION": "1.1.0",
     "UPDATE_URL": "https://atlas-software-nepal.atlassoftware12.workers.dev/products/atlasims#download",
-    "UPDATE_NOTE": ""
+    "UPDATE_NOTE": "",
+    // Folder with the release files the app downloads for "Update now".
+    "DOWNLOAD_BASE": "https://github.com/atlassoftware12-cmd/IMS-atlas/releases/latest/download/"
   }
   // Secret (not in this file): ADMIN_PASSWORD — set with `npx wrangler secret put ADMIN_PASSWORD`
 }

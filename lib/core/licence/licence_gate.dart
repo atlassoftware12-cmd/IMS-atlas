@@ -1,6 +1,7 @@
 import 'package:atlasims/core/licence/licence_service.dart';
 import 'package:atlasims/core/theme/app_colors.dart';
 import 'package:atlasims/core/theme/app_typography.dart';
+import 'package:atlasims/core/update/update_dialog.dart';
 import 'package:atlasims/core/utils/app_constants.dart';
 import 'package:atlasims/core/widgets/motion.dart';
 import 'package:flutter/material.dart';
@@ -27,10 +28,19 @@ Future<void> _open(BuildContext context, String? url) async {
 /// first run, the lock screen once the trial or licence has ended, and a
 /// slim banner for the trial, renewal or a new version.
 class LicenceGate extends StatefulWidget {
-  const LicenceGate({super.key, required this.service, required this.child});
+  const LicenceGate({
+    super.key,
+    required this.service,
+    required this.child,
+    this.navigatorKey,
+  });
 
   final LicenceService service;
   final Widget child;
+
+  /// The app's navigator. The gate sits above it, so dialogs opened from
+  /// the banner need its context.
+  final GlobalKey<NavigatorState>? navigatorKey;
 
   @override
   State<LicenceGate> createState() => _LicenceGateState();
@@ -67,7 +77,11 @@ class _LicenceGateState extends State<LicenceGate> with WidgetsBindingObserver {
           LicenceStatus.unregistered => _RegisterPage(service: s),
           LicenceStatus.expired ||
           LicenceStatus.blocked => _LockedPage(service: s),
-          LicenceStatus.active => _WithBanner(service: s, child: widget.child),
+          LicenceStatus.active => _WithBanner(
+            service: s,
+            navigatorKey: widget.navigatorKey,
+            child: widget.child,
+          ),
         };
         return AnimatedSwitcher(
           duration: Motion.of(context, Motion.base),
@@ -81,10 +95,15 @@ class _LicenceGateState extends State<LicenceGate> with WidgetsBindingObserver {
 // ---------------------------------------------------------------- banner
 
 class _WithBanner extends StatelessWidget {
-  const _WithBanner({required this.service, required this.child});
+  const _WithBanner({
+    required this.service,
+    required this.child,
+    this.navigatorKey,
+  });
 
   final LicenceService service;
   final Widget child;
+  final GlobalKey<NavigatorState>? navigatorKey;
 
   @override
   Widget build(BuildContext context) {
@@ -106,15 +125,15 @@ class _WithBanner extends StatelessWidget {
       url = l.contactUrl;
     } else if (service.updateAvailable) {
       text = 'New version ${l!.latestVersion} available';
-      action = 'Download';
-      url = l.updateUrl;
+      action = 'Update now';
+      url = null;
     }
     if (text == null) return child;
     // While on trial, an update notice still matters: mention it too.
     if (l!.isTrial && service.updateAvailable) {
       text = '$text · new version ${l.latestVersion} available';
-      action = 'Download update';
-      url = l.updateUrl;
+      action = 'Update now';
+      url = null;
     }
 
     return Column(
@@ -147,7 +166,12 @@ class _WithBanner extends StatelessWidget {
                     ),
                   ),
                   TextButton(
-                    onPressed: () => _open(context, url),
+                    onPressed: () => url == null
+                        ? showUpdateDialog(
+                            navigatorKey?.currentContext ?? context,
+                            l!,
+                          )
+                        : _open(context, url),
                     style: TextButton.styleFrom(
                       foregroundColor: AppColors.gold,
                       textStyle: Theme.of(context).textTheme.labelLarge
