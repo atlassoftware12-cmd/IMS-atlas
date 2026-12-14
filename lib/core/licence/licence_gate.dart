@@ -169,7 +169,7 @@ class _WithBanner extends StatelessWidget {
                     onPressed: () => url == null
                         ? showUpdateDialog(
                             navigatorKey?.currentContext ?? context,
-                            l!,
+                            l,
                           )
                         : _open(context, url),
                     style: TextButton.styleFrom(
