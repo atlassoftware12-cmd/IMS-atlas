@@ -16,6 +16,16 @@ const List<BarcodeFormat> kRetailBarcodeFormats = [
   BarcodeFormat.codabar,
 ];
 
+/// Camera scanning works in the Android, iPhone and Mac apps and in the
+/// browser version (the browser asks for camera permission). Windows and
+/// Linux have no camera support in the scanner library: type or use a USB
+/// scanner there.
+bool get cameraScanningSupported =>
+    kIsWeb ||
+    defaultTargetPlatform == TargetPlatform.android ||
+    defaultTargetPlatform == TargetPlatform.iOS ||
+    defaultTargetPlatform == TargetPlatform.macOS;
+
 /// Camera feed size requested for scanning. Android otherwise defaults to
 /// 480x640, too low for thin retail barcodes on budget phones; devices that
 /// can't do 1080p fall back to their closest size.
@@ -112,11 +122,7 @@ class _SingleBarcodeScannerSheetState extends State<_SingleBarcodeScannerSheet>
   MobileScannerController? _scannerController;
   bool _handled = false;
 
-  bool get _supportsCamera =>
-      !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS ||
-          defaultTargetPlatform == TargetPlatform.macOS);
+  bool get _supportsCamera => cameraScanningSupported;
 
   @override
   void initState() {
@@ -137,7 +143,10 @@ class _SingleBarcodeScannerSheetState extends State<_SingleBarcodeScannerSheet>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final c = _scannerController;
-    if (c == null) return;
+    // While Android's "Allow camera?" popup is up the app is inactive too;
+    // stopping then would cancel the first start and leave the camera
+    // "busy". The library's own example skips until permission is granted.
+    if (c == null || !c.value.hasCameraPermission) return;
     switch (state) {
       case AppLifecycleState.resumed:
         c.start().catchError((Object _) {});
@@ -148,6 +157,16 @@ class _SingleBarcodeScannerSheetState extends State<_SingleBarcodeScannerSheet>
       case AppLifecycleState.paused:
         break;
     }
+  }
+
+  /// Stops fully, waits for the camera to be released, then starts again.
+  Future<void> _restartScanner() async {
+    final c = _scannerController;
+    if (c == null) return;
+    await c.stop().catchError((Object _) {});
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    if (!mounted) return;
+    await c.start().catchError((Object _) {});
   }
 
   @override
@@ -211,11 +230,8 @@ class _SingleBarcodeScannerSheetState extends State<_SingleBarcodeScannerSheet>
                       }
                     }
                   },
-                  errorBuilder: (context, error, child) => ScannerErrorView(
-                    error: error,
-                    onRetry: () =>
-                        _scannerController?.start().catchError((Object _) {}),
-                  ),
+                  errorBuilder: (context, error, child) =>
+                      ScannerErrorView(error: error, onRetry: _restartScanner),
                 ),
               ),
             ),
@@ -229,7 +245,8 @@ class _SingleBarcodeScannerSheetState extends State<_SingleBarcodeScannerSheet>
                 borderRadius: BorderRadius.zero,
               ),
               child: const Text(
-                'Camera scanning is available on mobile devices. Enter or paste a barcode below (or use a USB barcode wedge scanner).',
+                'This device has no camera for scanning. Type or paste the '
+                'barcode below, or use a USB barcode scanner.',
               ),
             ),
           Form(

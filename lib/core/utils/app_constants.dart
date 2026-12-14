@@ -6,7 +6,7 @@ abstract final class AppConstants {
 
   /// Keep in step with `version:` in pubspec.yaml. The licence server's
   /// LATEST_VERSION is compared with this to offer updates.
-  static const String appVersion = '1.1.0';
+  static const String appVersion = '1.1.1';
 
   /// AtlasIMS licence server (Cloudflare Worker in /server).
   /// Release files for in-app updates (the server can override this).

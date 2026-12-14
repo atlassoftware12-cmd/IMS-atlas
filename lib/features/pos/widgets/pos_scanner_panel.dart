@@ -39,11 +39,7 @@ class _PosScannerPanelState extends State<PosScannerPanel>
   final _barcodeFocusNode = FocusNode();
   MobileScannerController? _controller;
 
-  bool get _supportsCamera =>
-      !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS ||
-          defaultTargetPlatform == TargetPlatform.macOS);
+  bool get _supportsCamera => cameraScanningSupported;
 
   bool get _isDesktop =>
       kIsWeb ||
@@ -54,9 +50,6 @@ class _PosScannerPanelState extends State<PosScannerPanel>
   /// False while another tab is showing: tabs stay alive in the
   /// background, and a hidden POS camera would block scanning elsewhere.
   bool _visible = true;
-
-  /// False while the app is in the background.
-  bool _foreground = true;
 
   @override
   void initState() {
@@ -77,13 +70,19 @@ class _PosScannerPanelState extends State<PosScannerPanel>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    final foreground = state == AppLifecycleState.resumed;
-    if (state == AppLifecycleState.resumed ||
-        state == AppLifecycleState.inactive) {
-      if (foreground != _foreground) {
-        setState(() => _foreground = foreground);
-        _syncController();
-      }
+    final c = _controller;
+    // Ignore the "Allow camera?" popup (it makes the app inactive too):
+    // stopping during the first start leaves the camera "busy".
+    if (c == null || !c.value.hasCameraPermission) return;
+    switch (state) {
+      case AppLifecycleState.resumed:
+        c.start().catchError((Object _) {});
+      case AppLifecycleState.inactive:
+        c.stop().catchError((Object _) {});
+      case AppLifecycleState.detached:
+      case AppLifecycleState.hidden:
+      case AppLifecycleState.paused:
+        break;
     }
   }
 
@@ -95,30 +94,49 @@ class _PosScannerPanelState extends State<PosScannerPanel>
     }
   }
 
-  bool get _wantCamera =>
-      widget.isCameraActive && _supportsCamera && _visible && _foreground;
+  bool get _wantCamera => widget.isCameraActive && _supportsCamera && _visible;
+
+  /// The camera being released; a new one waits for it.
+  Future<void> _closing = Future<void>.value();
+  bool _opening = false;
 
   /// Creates the camera only while it's wanted and disposes it otherwise,
   /// so the device camera is free whenever this preview isn't on screen.
   void _syncController() {
-    if (_wantCamera && _controller == null) {
-      _controller = MobileScannerController(
-        formats: kRetailBarcodeFormats,
-        cameraResolution: kScannerResolution,
-        detectionSpeed: DetectionSpeed.normal,
-      );
+    if (_wantCamera && _controller == null && !_opening) {
+      _opening = true;
+      // Opening a camera while the previous one is still closing is what
+      // Android reports as "camera busy".
+      _closing.whenComplete(() {
+        _opening = false;
+        if (!mounted || !_wantCamera || _controller != null) return;
+        setState(() {
+          _controller = MobileScannerController(
+            formats: kRetailBarcodeFormats,
+            cameraResolution: kScannerResolution,
+            detectionSpeed: DetectionSpeed.normal,
+          );
+        });
+      });
     } else if (!_wantCamera && _controller != null) {
-      _controller?.dispose();
-      _controller = null;
+      _release();
+    }
+  }
+
+  void _release() {
+    final c = _controller;
+    _controller = null;
+    if (c != null) {
+      _closing = c
+          .dispose()
+          .catchError((Object _) {})
+          .then((_) => Future<void>.delayed(const Duration(milliseconds: 300)));
     }
   }
 
   void _restartCamera() {
-    setState(() {
-      _controller?.dispose();
-      _controller = null;
-      _syncController();
-    });
+    setState(_release);
+    _syncController();
   }
 
   @override
