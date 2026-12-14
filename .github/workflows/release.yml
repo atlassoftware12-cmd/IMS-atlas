@@ -38,7 +38,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: '17' }
+        # Cache Gradle downloads: Maven Central rate-limits (HTTP 429).
+        with: { distribution: temurin, java-version: '17', cache: gradle }
       - uses: subosito/flutter-action@v2
         with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
       - name: Dependencies
@@ -54,9 +55,11 @@ jobs:
           # Refuse to publish an APK signed with a throwaway key: phones
           # could never update it.
           if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then echo "::error::ANDROID_KEYSTORE_BASE64 secret missing"; exit 1; fi
-          flutter build apk --release
+          # Retry: the Gradle/Maven servers sometimes answer 429 Too Many Requests.
+          retry() { for i in 1 2 3 4; do "$@" && return 0; echo "Attempt $i failed; waiting"; sleep $((i * 60)); done; return 1; }
+          retry flutter build apk --release
           mkdir -p dist && cp build/app/outputs/flutter-apk/app-release.apk dist/AtlasIMS-Android.apk
-          flutter build apk --release --split-per-abi
+          retry flutter build apk --release --split-per-abi
           cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk dist/AtlasIMS-Android-arm64.apk
           cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk dist/AtlasIMS-Android-armv7.apk
           # Show the signing certificate in the log (must stay the same).
@@ -109,7 +112,7 @@ jobs:
       - name: Linux build tools
         run: |
           sudo apt-get update -y
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev libsqlite3-dev
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev libsqlite3-dev libsecret-1-dev libjsoncpp-dev
       - name: Dependencies
         run: |
           printf 'dependency_overrides:\n  freezed: ^4.0.1\n' > pubspec_overrides.yaml
