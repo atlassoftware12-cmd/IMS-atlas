@@ -1,3 +1,4 @@
+import 'package:atlasims/core/licence/licence_service.dart';
 import 'package:atlasims/core/network/api_client.dart';
 import 'package:atlasims/core/services/database_service.dart';
 import 'package:atlasims/core/storage/preferences_service.dart';
@@ -35,12 +36,20 @@ Future<void> configureDependencies({
   SharedPreferences? sharedPreferencesOverride,
   DatabaseService? databaseServiceOverride,
   FlutterSecureStorage? secureStorageOverride,
+  bool enforceLicence = true,
 }) async {
   // Core Storage & Preferences
   final prefs =
       sharedPreferencesOverride ?? await SharedPreferences.getInstance();
   sl.registerSingleton<SharedPreferences>(prefs);
   sl.registerLazySingleton<PreferencesService>(() => PreferencesService(sl()));
+
+  // Licence: cached on the device, so this is instant and works offline.
+  sl.registerSingleton<LicenceService>(
+    enforceLicence
+        ? (LicenceService(prefs)..load())
+        : LicenceService.disabled(prefs),
+  );
 
   final secureStorage = secureStorageOverride ?? const FlutterSecureStorage();
   sl.registerSingleton<FlutterSecureStorage>(secureStorage);
@@ -58,10 +67,8 @@ Future<void> configureDependencies({
 
   // Settings Feature
   sl.registerLazySingleton<SettingsRepository>(
-    () => SettingsRepositoryImpl(
-      databaseService: sl(),
-      preferencesService: sl(),
-    ),
+    () =>
+        SettingsRepositoryImpl(databaseService: sl(), preferencesService: sl()),
   );
   sl.registerFactory<SettingsBloc>(
     () => SettingsBloc(
@@ -77,19 +84,14 @@ Future<void> configureDependencies({
   sl.registerLazySingleton<ProductRepository>(
     () => ProductRepositoryImpl(sl()),
   );
-  sl.registerFactory<ProductBloc>(
-    () => ProductBloc(productRepository: sl()),
-  );
+  sl.registerFactory<ProductBloc>(() => ProductBloc(productRepository: sl()));
 
   // Barcode Feature
   sl.registerLazySingleton<LabelExportService>(
     () => const LabelExportService(),
   );
   sl.registerLazySingleton<BarcodeRepository>(
-    () => BarcodeRepositoryImpl(
-      databaseService: sl(),
-      productDataSource: sl(),
-    ),
+    () => BarcodeRepositoryImpl(databaseService: sl(), productDataSource: sl()),
   );
   sl.registerFactory<BarcodeBloc>(
     () => BarcodeBloc(
@@ -106,10 +108,7 @@ Future<void> configureDependencies({
   );
   sl.registerLazySingleton<PosRepository>(() => PosRepositoryImpl(sl()));
   sl.registerFactory<PosBloc>(
-    () => PosBloc(
-      posRepository: sl(),
-      productRepository: sl(),
-    ),
+    () => PosBloc(posRepository: sl(), productRepository: sl()),
   );
 
   // Inventory Feature
@@ -120,10 +119,7 @@ Future<void> configureDependencies({
     () => InventoryRepositoryImpl(sl()),
   );
   sl.registerFactory<InventoryBloc>(
-    () => InventoryBloc(
-      inventoryRepository: sl(),
-      productRepository: sl(),
-    ),
+    () => InventoryBloc(inventoryRepository: sl(), productRepository: sl()),
   );
 
   // Sales History Feature

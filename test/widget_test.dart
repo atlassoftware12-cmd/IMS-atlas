@@ -18,7 +18,10 @@ void main() {
       databaseFactory: databaseFactoryFfiNoIsolate,
       databasePathOverride: inMemoryDatabasePath,
     );
-    await configureDependencies(databaseServiceOverride: dbService);
+    await configureDependencies(
+      databaseServiceOverride: dbService,
+      enforceLicence: false,
+    );
   });
 
   tearDown(() async {

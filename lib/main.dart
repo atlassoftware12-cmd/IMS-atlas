@@ -1,4 +1,6 @@
 import 'package:atlasims/core/di/injection.dart';
+import 'package:atlasims/core/licence/licence_gate.dart';
+import 'package:atlasims/core/licence/licence_service.dart';
 import 'package:atlasims/core/route/app_router.dart';
 import 'package:atlasims/core/theme/app_theme.dart';
 import 'package:atlasims/core/utils/app_constants.dart';
@@ -55,21 +57,11 @@ class _AtlasImsAppState extends State<AtlasImsApp> {
         BlocProvider<ProductBloc>(
           create: (_) => sl<ProductBloc>()..add(const LoadProductsEvent()),
         ),
-        BlocProvider<BarcodeBloc>(
-          create: (_) => sl<BarcodeBloc>(),
-        ),
-        BlocProvider<PosBloc>(
-          create: (_) => sl<PosBloc>(),
-        ),
-        BlocProvider<InventoryBloc>(
-          create: (_) => sl<InventoryBloc>(),
-        ),
-        BlocProvider<SalesBloc>(
-          create: (_) => sl<SalesBloc>(),
-        ),
-        BlocProvider<DashboardBloc>(
-          create: (_) => sl<DashboardBloc>(),
-        ),
+        BlocProvider<BarcodeBloc>(create: (_) => sl<BarcodeBloc>()),
+        BlocProvider<PosBloc>(create: (_) => sl<PosBloc>()),
+        BlocProvider<InventoryBloc>(create: (_) => sl<InventoryBloc>()),
+        BlocProvider<SalesBloc>(create: (_) => sl<SalesBloc>()),
+        BlocProvider<DashboardBloc>(create: (_) => sl<DashboardBloc>()),
       ],
       child: BlocBuilder<SettingsBloc, SettingsState>(
         buildWhen: (previous, current) =>
@@ -82,6 +74,10 @@ class _AtlasImsAppState extends State<AtlasImsApp> {
             darkTheme: AppTheme.darkTheme,
             themeMode: state.themeMode,
             routerConfig: _router,
+            builder: (context, child) => LicenceGate(
+              service: sl<LicenceService>(),
+              child: child ?? const SizedBox.shrink(),
+            ),
           );
         },
       ),

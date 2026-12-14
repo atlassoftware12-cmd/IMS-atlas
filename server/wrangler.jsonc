@@ -1,0 +1,21 @@
+{
+  "name": "atlasims-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    { "binding": "DB", "database_name": "atlasims", "database_id": "dfebfd36-019c-442b-a3c5-daa74424f00a" }
+  ],
+  "vars": {
+    "TRIAL_DAYS": "14",
+    "PRICE_NPR": "15000",
+    // Shown on the app's lock screen. Edit and redeploy to change.
+    "PAY_INFO": "To continue, pay NPR 15,000 for one year by eSewa, Khalti or bank transfer, then contact ATLAS Software Nepal. We will activate your licence the same day.",
+    "CONTACT_URL": "https://atlas-software-nepal.atlassoftware12.workers.dev/contact",
+    // Raise this after each release (must match pubspec.yaml "version:"):
+    // apps on an older version show "A new version is available".
+    "LATEST_VERSION": "1.0.0",
+    "UPDATE_URL": "https://atlas-software-nepal.atlassoftware12.workers.dev/products/atlasims#download",
+    "UPDATE_NOTE": ""
+  }
+  // Secret (not in this file): ADMIN_PASSWORD — set with `npx wrangler secret put ADMIN_PASSWORD`
+}

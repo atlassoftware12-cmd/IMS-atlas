@@ -3,6 +3,14 @@ abstract final class AppConstants {
   static const String appName = 'AtlasIMS';
   static const String appFullName = 'Atlas Inventory Management System';
   static const String developerName = 'Atlas Software Nepal';
+
+  /// Keep in step with `version:` in pubspec.yaml. The licence server's
+  /// LATEST_VERSION is compared with this to offer updates.
+  static const String appVersion = '1.0.0';
+
+  /// AtlasIMS licence server (Cloudflare Worker in /server).
+  static const String licenceServerUrl =
+      'https://atlasims-api.atlassoftware12.workers.dev';
   static const String defaultStoreName = 'ATLAS STORE';
   static const String defaultCurrencySymbol = 'Rs.';
   static const String databaseName = 'atlasims.db';
