@@ -55,7 +55,7 @@ class DatabaseService {
         (kIsWeb
             ? AppConstants.databaseName
             : p.join(
-                await factory.getDatabasesPath(),
+                await resolveDatabaseDirectory(factory),
                 AppConstants.databaseName,
               ));
 
