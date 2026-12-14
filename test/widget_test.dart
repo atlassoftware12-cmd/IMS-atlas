@@ -37,7 +37,7 @@ void main() {
     await tester.pumpWidget(const AtlasImsApp());
     await tester.pumpAndSettle();
 
-    expect(find.text("Today's sales"), findsOneWidget);
+    expect(find.text("TODAY'S SALES"), findsOneWidget);
     expect(find.text('New sale'), findsOneWidget);
 
     // Open drawer on default test viewport (800x600 is < 840) and open Settings.

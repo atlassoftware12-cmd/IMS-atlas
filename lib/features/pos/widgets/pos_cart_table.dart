@@ -58,23 +58,15 @@ class PosCartTable extends StatelessWidget {
               FadeSlideIn(
                 scale: 0.8,
                 child: Container(
-                  width: 64,
-                  height: 64,
+                  width: 56,
+                  height: 56,
                   decoration: BoxDecoration(
-                    gradient: AppColors.brandGradient,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.brand.withValues(alpha: 0.3),
-                        blurRadius: 18,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
+                    border: Border.all(color: context.palette.borderStrong),
                   ),
-                  child: const Icon(
-                    Icons.shopping_basket_rounded,
-                    size: 30,
-                    color: Colors.white,
+                  child: Icon(
+                    Icons.shopping_basket_outlined,
+                    size: 24,
+                    color: context.palette.heading,
                   ),
                 ),
               ),
@@ -209,7 +201,7 @@ class _QuantityStepper extends StatelessWidget {
       message: tip,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppSpace.radiusSm),
+        borderRadius: BorderRadius.zero,
         child: SizedBox(
           width: 30,
           height: 30,
@@ -221,7 +213,7 @@ class _QuantityStepper extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: palette.brandSoft,
-        borderRadius: BorderRadius.circular(AppSpace.radius),
+        borderRadius: BorderRadius.zero,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

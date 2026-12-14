@@ -467,8 +467,10 @@ class _ProductFormPageState extends State<ProductFormPage> {
                       const SizedBox(height: AppSpace.xl),
                       Divider(color: context.palette.border),
                       const SizedBox(height: AppSpace.lg),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
+                      Wrap(
+                        alignment: WrapAlignment.end,
+                        spacing: AppSpace.sm,
+                        runSpacing: AppSpace.sm,
                         children: [
                           OutlinedButton(
                             onPressed: isSubmitting
@@ -476,7 +478,6 @@ class _ProductFormPageState extends State<ProductFormPage> {
                                 : () => context.pop(),
                             child: const Text('Cancel'),
                           ),
-                          const SizedBox(width: AppSpace.sm),
                           FilledButton(
                             onPressed: isSubmitting ? null : _submit,
                             child: Text(

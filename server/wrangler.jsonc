@@ -13,7 +13,7 @@
     "CONTACT_URL": "https://atlas-software-nepal.atlassoftware12.workers.dev/contact",
     // Raise this after each release (must match pubspec.yaml "version:"):
     // apps on an older version show "A new version is available".
-    "LATEST_VERSION": "1.0.0",
+    "LATEST_VERSION": "1.1.0",
     "UPDATE_URL": "https://atlas-software-nepal.atlassoftware12.workers.dev/products/atlasims#download",
     "UPDATE_NOTE": ""
   }

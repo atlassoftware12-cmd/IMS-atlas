@@ -1,59 +1,66 @@
 import 'package:flutter/material.dart';
 
-/// AtlasIMS colour tokens.
+/// AtlasIMS colour tokens, taken from the ATLAS Software Nepal brand.
 ///
-/// A confident indigo-violet brand carries primary actions, navigation and
-/// focus. Emerald is kept for money coming in (Charge, positive totals).
-/// Amber and rose signal low and out-of-stock. Categories, avatars and charts
-/// draw from [AppColors.swatches] so the interface stays colourful but
-/// consistent.
+/// - Deep green #0B3D2C: headers, headings, primary actions and every dark
+///   surface (sidebar, totals, the dark theme).
+/// - Gold #FFD700: the accent, used only on deep green.
+/// - Pearl #F8F8F5: the light background.
+///
+/// Everything else is a quiet neutral. Status colours are muted and appear
+/// only where they carry meaning (stock level, payment state).
 abstract final class AppColors {
   // Brand
-  static const Color brand = Color(0xFF5B4BEB);
-  static const Color brandDeep = Color(0xFF4335D1);
-  static const Color brandViolet = Color(0xFF8B5CF6);
-  static const Color brandOnDark = Color(0xFF9D92FF);
+  static const Color green = Color(0xFF0B3D2C);
+  static const Color greenHover = Color(0xFF114A36);
+  static const Color greenLine = Color(0xFF1E5843);
+  static const Color greenTint = Color(0xFFE8EFEA);
+  static const Color gold = Color(0xFFFFD700);
+  static const Color pearl = Color(0xFFF8F8F5);
 
+  /// Primary action colour in light mode.
+  static const Color brand = green;
+  static const Color brandDeep = green;
+  static const Color brandViolet = green;
+
+  /// Primary action colour on dark backgrounds.
+  static const Color brandOnDark = gold;
+
+  /// Kept for older call sites: a flat fill, not a gradient.
   static const LinearGradient brandGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xFF4F46E5), Color(0xFF7C3AED), Color(0xFFA855F7)],
+    colors: [green, green],
   );
-
   static const LinearGradient moneyGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xFF059669), Color(0xFF10B981)],
+    colors: [green, green],
   );
 
-  // Money / positive
-  static const Color accent = Color(0xFF059669);
-  static const Color accentDark = Color(0xFF34D399);
+  // Money in / positive
+  static const Color accent = Color(0xFF1D7A4A);
+  static const Color accentDark = Color(0xFF6BCB93);
 
   // Legacy aliases kept so existing call sites compile.
-  static const Color ink = Color(0xFF0F172A);
+  static const Color ink = Color(0xFF17211C);
   static const Color primary = brand;
-  static const Color primaryLight = brandViolet;
+  static const Color primaryLight = greenHover;
   static const Color primaryDark = brandOnDark;
   static const Color secondary = accent;
   static const Color secondaryDark = accentDark;
 
-  // Status
+  // Status (muted on purpose)
   static const Color success = accent;
-  static const Color warning = Color(0xFFD97706);
-  static const Color danger = Color(0xFFE11D48);
-  static const Color info = Color(0xFF0EA5E9);
+  static const Color warning = Color(0xFFB26B00);
+  static const Color danger = Color(0xFFC0362C);
+  static const Color info = Color(0xFF2F6690);
 
-  /// Categorical colours for avatars, categories and chart series.
+  /// Calm tones for initials tiles and chart series: greens, olive and
+  /// stone, so lists don't turn into a rainbow.
   static const List<Color> swatches = [
-    Color(0xFF6366F1), // indigo
-    Color(0xFF0EA5E9), // sky
-    Color(0xFF10B981), // emerald
-    Color(0xFFF59E0B), // amber
-    Color(0xFFF43F5E), // rose
-    Color(0xFF8B5CF6), // violet
-    Color(0xFF14B8A6), // teal
-    Color(0xFFF97316), // orange
+    Color(0xFF0B3D2C),
+    Color(0xFF2F6B52),
+    Color(0xFF5B7F3A),
+    Color(0xFF8A6D1F),
+    Color(0xFF4E6A73),
+    Color(0xFF6B5B4B),
   ];
 
   /// Stable colour for any label (category name, customer, product).
@@ -66,31 +73,31 @@ abstract final class AppColors {
     return swatches[h % swatches.length];
   }
 
-  // Sidebar (same in both modes: a deep navy rail frames the app)
-  static const Color sidebar = Color(0xFF0F1225);
-  static const Color sidebarHover = Color(0xFF1A1E38);
-  static const Color sidebarText = Color(0xFFB4B8D4);
-  static const Color sidebarMuted = Color(0xFF6B7096);
+  // Sidebar: deep green in both modes, gold marks the current page.
+  static const Color sidebar = green;
+  static const Color sidebarHover = greenHover;
+  static const Color sidebarText = Color(0xFFC9D6CF);
+  static const Color sidebarMuted = Color(0xFF7F9A8C);
 
   // Light surfaces
-  static const Color lightBackground = Color(0xFFF4F5FB);
+  static const Color lightBackground = pearl;
   static const Color lightSurface = Color(0xFFFFFFFF);
-  static const Color lightSubtle = Color(0xFFF0F1F8);
-  static const Color lightBorder = Color(0xFFE5E7F0);
-  static const Color lightBorderStrong = Color(0xFFD3D6E4);
-  static const Color lightTextPrimary = Color(0xFF0F172A);
-  static const Color lightTextSecondary = Color(0xFF4B5470);
-  static const Color lightTextTertiary = Color(0xFF8A91A8);
+  static const Color lightSubtle = Color(0xFFF1F2EE);
+  static const Color lightBorder = Color(0xFFDFE3DE);
+  static const Color lightBorderStrong = Color(0xFFC4CCC6);
+  static const Color lightTextPrimary = Color(0xFF17211C);
+  static const Color lightTextSecondary = Color(0xFF56635C);
+  static const Color lightTextTertiary = Color(0xFF8A958F);
 
-  // Dark surfaces
-  static const Color darkBackground = Color(0xFF0A0C16);
-  static const Color darkSurface = Color(0xFF121528);
-  static const Color darkSubtle = Color(0xFF1A1E35);
-  static const Color darkBorder = Color(0xFF242944);
-  static const Color darkBorderStrong = Color(0xFF323858);
-  static const Color darkTextPrimary = Color(0xFFEDEEF7);
-  static const Color darkTextSecondary = Color(0xFFA6ABC6);
-  static const Color darkTextTertiary = Color(0xFF6D7393);
+  // Dark surfaces: the brand green, deepened.
+  static const Color darkBackground = Color(0xFF06231A);
+  static const Color darkSurface = Color(0xFF0B2E22);
+  static const Color darkSubtle = Color(0xFF0F3628);
+  static const Color darkBorder = Color(0xFF1C4636);
+  static const Color darkBorderStrong = Color(0xFF2A5A47);
+  static const Color darkTextPrimary = pearl;
+  static const Color darkTextSecondary = Color(0xFFB5C4BB);
+  static const Color darkTextTertiary = Color(0xFF7D9187);
 }
 
 /// Mode-aware semantic tokens not covered by [ColorScheme].
@@ -105,7 +112,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.textPrimary,
     required this.textSecondary,
     required this.textTertiary,
+    required this.heading,
     required this.brand,
+    required this.onBrand,
     required this.brandSoft,
     required this.positive,
     required this.warning,
@@ -121,7 +130,15 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color textPrimary;
   final Color textSecondary;
   final Color textTertiary;
+
+  /// Page and section headings: deep green on pearl, pearl on green.
+  final Color heading;
+
+  /// Primary action fill: deep green in light mode, gold in dark mode.
   final Color brand;
+
+  /// Text and icons on [brand].
+  final Color onBrand;
   final Color brandSoft;
   final Color positive;
   final Color warning;
@@ -129,10 +146,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color info;
   final Color shadow;
 
-  /// Soft, coloured elevation for cards that should feel lifted.
-  List<BoxShadow> get softShadow => [
-    BoxShadow(color: shadow, blurRadius: 14, offset: const Offset(0, 3)),
-  ];
+  /// No elevation in this design: surfaces are separated by hairlines.
+  List<BoxShadow> get softShadow => const [];
 
   static const light = AppPalette(
     background: AppColors.lightBackground,
@@ -142,13 +157,15 @@ class AppPalette extends ThemeExtension<AppPalette> {
     textPrimary: AppColors.lightTextPrimary,
     textSecondary: AppColors.lightTextSecondary,
     textTertiary: AppColors.lightTextTertiary,
-    brand: AppColors.brand,
-    brandSoft: Color(0xFFEEECFF),
+    heading: AppColors.green,
+    brand: AppColors.green,
+    onBrand: AppColors.pearl,
+    brandSoft: AppColors.greenTint,
     positive: AppColors.accent,
     warning: AppColors.warning,
     danger: AppColors.danger,
     info: AppColors.info,
-    shadow: Color(0x0F1E1B4B),
+    shadow: Color(0x00000000),
   );
 
   static const dark = AppPalette(
@@ -159,13 +176,15 @@ class AppPalette extends ThemeExtension<AppPalette> {
     textPrimary: AppColors.darkTextPrimary,
     textSecondary: AppColors.darkTextSecondary,
     textTertiary: AppColors.darkTextTertiary,
-    brand: AppColors.brandOnDark,
-    brandSoft: Color(0xFF262357),
+    heading: AppColors.pearl,
+    brand: AppColors.gold,
+    onBrand: AppColors.green,
+    brandSoft: Color(0xFF1E3A22),
     positive: AppColors.accentDark,
-    warning: Color(0xFFFBBF24),
-    danger: Color(0xFFFB7185),
-    info: Color(0xFF38BDF8),
-    shadow: Color(0x40000000),
+    warning: Color(0xFFF2B84B),
+    danger: Color(0xFFF0806F),
+    info: Color(0xFF8CB8D8),
+    shadow: Color(0x00000000),
   );
 
   @override
@@ -183,7 +202,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
       textPrimary: l(textPrimary, other.textPrimary),
       textSecondary: l(textSecondary, other.textSecondary),
       textTertiary: l(textTertiary, other.textTertiary),
+      heading: l(heading, other.heading),
       brand: l(brand, other.brand),
+      onBrand: l(onBrand, other.onBrand),
       brandSoft: l(brandSoft, other.brandSoft),
       positive: l(positive, other.positive),
       warning: l(warning, other.warning),

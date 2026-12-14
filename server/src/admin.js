@@ -52,6 +52,23 @@ export const ADMIN_HTML = `<!DOCTYPE html>
   .foot { display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }
   .hist { margin-top:14px; font-size:12px; color:var(--muted); max-height:140px; overflow:auto; }
   .hist div { padding:4px 0; border-top:1px solid var(--line); }
+
+  /* ATLAS brand: sharp edges, deep green, gold on dark */
+  *, *::before, *::after { border-radius:0 !important; }
+  body { background:var(--pearl); }
+  header { border-bottom:3px solid #FFD700; }
+  header b { font-family:ui-monospace, "JetBrains Mono", Menlo, monospace; letter-spacing:.04em; }
+  header b em { font-style:normal; color:#FFD700; }
+  header button { background:transparent; color:#FFD700; border-color:#1e5843; }
+  header button:hover { background:#114a36; filter:none; }
+  button.primary { background:var(--green); border-color:var(--green); color:#fff; }
+  .stat .n, .login h1, dialog h2 { font-family:ui-monospace, "JetBrains Mono", Menlo, monospace; }
+  .stat:first-child { background:var(--green); border-color:var(--green); }
+  .stat:first-child .n { color:#FFD700; } .stat:first-child .l { color:#c9d6cf; }
+  th { font-family:ui-monospace, Menlo, monospace; }
+  .pill { font-family:ui-monospace, Menlo, monospace; font-size:11px; border-left:2px solid currentColor; }
+  .chip.on { background:var(--green); }
+  dialog { box-shadow:none; border:1px solid var(--green); }
 </style>
 </head>
 <body>
@@ -67,7 +84,7 @@ export const ADMIN_HTML = `<!DOCTYPE html>
 </div>
 
 <div id="app" hidden>
-  <header><b>AtlasIMS</b><span>Super Admin</span><button id="logout">Sign out</button></header>
+  <header><b>ATLAS <em>IMS</em></b><span>Super Admin</span><button id="logout">Sign out</button></header>
   <main>
     <div class="stats" id="stats"></div>
     <div class="bar">

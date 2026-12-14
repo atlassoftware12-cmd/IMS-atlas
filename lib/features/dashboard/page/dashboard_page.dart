@@ -251,7 +251,7 @@ class _MetricsStrip extends StatelessWidget {
         value: stats.totalProducts,
         format: count,
         icon: Icons.inventory_2_rounded,
-        color: AppColors.swatches[5],
+        color: AppColors.green,
         footnote: '${stats.totalStockItems} units in stock',
         onTap: () => context.go(AppRoutes.products),
       ),
@@ -393,7 +393,7 @@ class _WeekChartState extends State<_WeekChart> {
                                   context,
                                   Motion.slow + Motion.step * (i * 2),
                                 ),
-                                curve: Curves.easeOutBack,
+                                curve: Curves.easeOutCubic,
                                 builder: (context, h, child) =>
                                     FractionallySizedBox(
                                       heightFactor: h.clamp(0.0, 1.0),
@@ -405,31 +405,9 @@ class _WeekChartState extends State<_WeekChart> {
                                     maxWidth: 44,
                                   ),
                                   decoration: BoxDecoration(
-                                    gradient: i == focus
-                                        ? const LinearGradient(
-                                            begin: Alignment.bottomCenter,
-                                            end: Alignment.topCenter,
-                                            colors: [
-                                              Color(0xFF4F46E5),
-                                              Color(0xFFA855F7),
-                                            ],
-                                          )
-                                        : null,
                                     color: i == focus
-                                        ? null
-                                        : p.brand.withValues(alpha: 0.18),
-                                    borderRadius: BorderRadius.circular(8),
-                                    boxShadow: i == focus
-                                        ? [
-                                            BoxShadow(
-                                              color: p.brand.withValues(
-                                                alpha: 0.35,
-                                              ),
-                                              blurRadius: 12,
-                                              offset: const Offset(0, 4),
-                                            ),
-                                          ]
-                                        : null,
+                                        ? p.brand
+                                        : p.heading.withValues(alpha: 0.14),
                                   ),
                                 ),
                               ),
@@ -543,7 +521,7 @@ class _TopSelling extends StatelessWidget {
       title: 'Top products',
       subtitle: 'By units sold',
       icon: Icons.local_fire_department_rounded,
-      iconColor: AppColors.swatches[7],
+      iconColor: AppColors.green,
       bodyPadding: const EdgeInsets.only(bottom: AppSpace.sm),
       child: products.isEmpty
           ? const _EmptyNote(
@@ -576,12 +554,11 @@ class _TopSelling extends StatelessWidget {
                             ),
                             curve: Curves.easeOutCubic,
                             builder: (context, v, _) => ClipRRect(
-                              borderRadius: BorderRadius.circular(99),
+                              borderRadius: BorderRadius.zero,
                               child: LinearProgressIndicator(
                                 value: v,
-                                minHeight: 6,
-                                color: AppColors
-                                    .swatches[rank % AppColors.swatches.length],
+                                minHeight: 4,
+                                color: p.brand,
                                 backgroundColor: p.subtle,
                               ),
                             ),

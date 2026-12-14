@@ -143,7 +143,7 @@ class Pressable extends StatefulWidget {
     super.key,
     required this.child,
     this.onTap,
-    this.borderRadius = const BorderRadius.all(Radius.circular(16)),
+    this.borderRadius = BorderRadius.zero,
     this.liftOnHover = true,
   });
 

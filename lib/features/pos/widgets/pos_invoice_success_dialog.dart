@@ -50,27 +50,17 @@ class PosInvoiceSuccessDialog extends StatelessWidget {
                     context,
                     const Duration(milliseconds: 700),
                   ),
-                  curve: Curves.elasticOut,
+                  curve: Curves.easeOutCubic,
                   builder: (context, v, child) =>
                       Transform.scale(scale: v, child: child),
                   child: Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      gradient: AppColors.moneyGradient,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.accent.withValues(alpha: 0.4),
-                          blurRadius: 22,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
-                    ),
+                    width: 56,
+                    height: 56,
+                    color: AppColors.green,
                     child: const Icon(
-                      Icons.check_rounded,
-                      size: 36,
-                      color: Colors.white,
+                      Icons.check,
+                      size: 30,
+                      color: AppColors.gold,
                     ),
                   ),
                 ),

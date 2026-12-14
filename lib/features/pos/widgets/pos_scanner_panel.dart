@@ -68,6 +68,7 @@ class _PosScannerPanelState extends State<PosScannerPanel> {
     if (widget.isCameraActive && _supportsCamera && _controller == null) {
       _controller = MobileScannerController(
         formats: kRetailBarcodeFormats,
+        cameraResolution: kScannerResolution,
         detectionSpeed: DetectionSpeed.normal,
       );
     } else if (!widget.isCameraActive && _controller != null) {
@@ -170,7 +171,7 @@ class _PosScannerPanelState extends State<PosScannerPanel> {
         if (widget.isCameraActive) ...[
           const SizedBox(height: AppSpace.sm),
           ClipRRect(
-            borderRadius: BorderRadius.circular(AppSpace.radiusLg),
+            borderRadius: BorderRadius.zero,
             child: SizedBox(
               height: MediaQuery.sizeOf(context).width < 600 ? 150 : 200,
               child: _controller != null

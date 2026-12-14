@@ -1,5 +1,6 @@
 import 'package:atlasims/core/licence/licence_service.dart';
 import 'package:atlasims/core/theme/app_colors.dart';
+import 'package:atlasims/core/theme/app_typography.dart';
 import 'package:atlasims/core/utils/app_constants.dart';
 import 'package:atlasims/core/widgets/motion.dart';
 import 'package:flutter/material.dart';
@@ -92,7 +93,6 @@ class _WithBanner extends StatelessWidget {
     String? text;
     String? action;
     String? url;
-    var color = AppColors.brand;
 
     if (l != null && l.isTrial) {
       text = days <= 1
@@ -100,17 +100,14 @@ class _WithBanner extends StatelessWidget {
           : 'Free trial · $days days left';
       action = 'Buy licence';
       url = l.contactUrl;
-      if (days <= 3) color = AppColors.warning;
     } else if (l != null && days <= 15) {
       text = 'Your licence ends in $days day${days == 1 ? '' : 's'}';
       action = 'Renew';
       url = l.contactUrl;
-      color = AppColors.warning;
     } else if (service.updateAvailable) {
       text = 'New version ${l!.latestVersion} available';
       action = 'Download';
       url = l.updateUrl;
-      color = AppColors.accent;
     }
     if (text == null) return child;
     // While on trial, an update notice still matters: mention it too.
@@ -123,7 +120,7 @@ class _WithBanner extends StatelessWidget {
     return Column(
       children: [
         Material(
-          color: color,
+          color: AppColors.green,
           child: SafeArea(
             bottom: false,
             child: SizedBox(
@@ -134,7 +131,7 @@ class _WithBanner extends StatelessWidget {
                   const Icon(
                     Icons.verified_outlined,
                     size: 16,
-                    color: Colors.white,
+                    color: AppColors.gold,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -143,7 +140,7 @@ class _WithBanner extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: AppColors.pearl,
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
@@ -152,13 +149,14 @@ class _WithBanner extends StatelessWidget {
                   TextButton(
                     onPressed: () => _open(context, url),
                     style: TextButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        decoration: TextDecoration.underline,
-                        decorationColor: Colors.white,
-                      ),
+                      foregroundColor: AppColors.gold,
+                      textStyle: Theme.of(context).textTheme.labelLarge
+                          ?.copyWith(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            decoration: TextDecoration.underline,
+                            decorationColor: AppColors.gold,
+                          ),
                     ),
                     child: Text(action!),
                   ),
@@ -191,14 +189,8 @@ class _Frame extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.sidebar,
-      body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment(-0.8, -1),
-            radius: 1.6,
-            colors: [Color(0xFF2A2470), AppColors.sidebar],
-          ),
-        ),
+      body: ColoredBox(
+        color: AppColors.green,
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -212,30 +204,30 @@ class _Frame extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Container(
-                            width: 36,
-                            height: 36,
-                            decoration: BoxDecoration(
-                              gradient: AppColors.brandGradient,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            alignment: Alignment.center,
-                            child: const Text(
-                              'A',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 18,
-                              ),
-                            ),
+                          Image.asset(
+                            'assets/branding/logo_mark.png',
+                            width: 40,
+                            height: 40,
                           ),
-                          const SizedBox(width: 10),
-                          const Text(
-                            AppConstants.appName,
+                          const SizedBox(width: 12),
+                          const Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(
+                                  text: 'ATLAS',
+                                  style: TextStyle(color: AppColors.pearl),
+                                ),
+                                TextSpan(
+                                  text: ' IMS',
+                                  style: TextStyle(color: AppColors.gold),
+                                ),
+                              ],
+                            ),
                             style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 20,
+                              fontFamily: AppTypography.monoFamily,
+                              fontSize: 22,
                               fontWeight: FontWeight.w700,
+                              letterSpacing: 0.5,
                             ),
                           ),
                         ],
@@ -245,7 +237,7 @@ class _Frame extends StatelessWidget {
                         margin: EdgeInsets.zero,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.zero,
                         ),
                         child: Padding(
                           padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
@@ -256,7 +248,7 @@ class _Frame extends StatelessWidget {
                       const Text(
                         'by ${AppConstants.developerName}',
                         style: TextStyle(
-                          color: AppColors.sidebarMuted,
+                          color: AppColors.sidebarText,
                           fontSize: 12,
                         ),
                       ),
@@ -481,7 +473,6 @@ class _LockedPage extends StatelessWidget {
               decoration: BoxDecoration(
                 color: (blocked ? AppColors.danger : AppColors.warning)
                     .withValues(alpha: 0.12),
-                shape: BoxShape.circle,
               ),
               child: Icon(
                 blocked ? Icons.block : Icons.lock_clock_outlined,
@@ -517,17 +508,18 @@ class _LockedPage extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: p.brandSoft,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.zero,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Rs $money / year',
-                    style: const TextStyle(
+                    style: TextStyle(
+                      fontFamily: AppTypography.monoFamily,
                       fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.brand,
+                      fontWeight: FontWeight.w700,
+                      color: p.heading,
                     ),
                   ),
                   const SizedBox(height: 6),

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AtlasIMS: download for Windows, Mac and Android</title>
 <meta name="description" content="AtlasIMS: inventory and point of sale for shops. Download for Windows, Mac and Android, or try it in your browser.">
-<meta name="theme-color" content="#0F1225">
+<meta name="theme-color" content="#0B3D2C">
 <link rel="icon" href="assets/favicon.png">
 <style>
 @font-face{font-family:Inter;src:url(assets/fonts/Inter-Regular.ttf) format("truetype");font-weight:400;font-display:swap}
@@ -130,13 +130,56 @@ footer a{color:var(--text2)}
   nav .links a:not(.keep){display:none}
 }
 @media (max-width:560px){.fgrid{grid-template-columns:1fr}section{padding:64px 0}.hero{padding-top:56px}}
+
+/* ---- ATLAS brand: deep green, gold on dark, pearl; sharp edges, no glow ---- */
+:root{--navy:#0B3D2C;--navy2:#0B3D2C;--brand:#0B3D2C;--violet:#0B3D2C;--money:#1D7A4A;--gold:#FFD700;
+  --bg:#F8F8F5;--border:#DFE3DE;--text:#17211C;--text2:#56635C;--text3:#8A958F;--grad:#0B3D2C;--radius:0}
+*,*:before,*:after{border-radius:0!important;box-shadow:none!important}
+@font-face{font-family:JBM;src:url(assets/fonts/JetBrainsMono-SemiBold.ttf) format("truetype");font-weight:600;font-display:swap}
+@font-face{font-family:JBM;src:url(assets/fonts/JetBrainsMono-Bold.ttf) format("truetype");font-weight:700;font-display:swap}
+h1,h2,h3,.kicker,.logo,.size,.eyebrow{font-family:JBM,ui-monospace,Menlo,monospace}
+nav{background:#0B3D2C;backdrop-filter:none;-webkit-backdrop-filter:none;border-bottom:1px solid #1E5843}
+nav .links a{color:#C9D6CF}
+.logo b{color:#FFD700;font-weight:700}
+.mark{width:30px;height:30px;background:none}
+.mark img{width:30px;height:30px;display:block}
+.hero{background:#0B3D2C}
+.eyebrow{color:#FFD700;background:transparent;border:1px solid #1E5843}
+.eyebrow i{background:#FFD700}
+h1{letter-spacing:-.04em}
+h1 span{background:none;-webkit-background-clip:initial;background-clip:initial;color:#FFD700}
+.lead,.hint{color:#C9D6CF}
+.btn-primary{background:#FFD700;color:#0B3D2C}
+.btn-ghost{background:transparent;border:1px solid #2A5A47}
+.btn:hover{transform:none}
+.shot{border:1px solid #1E5843;background:#0B3D2C}
+.shot .bar{background:#114A36}.shot .bar i{background:#2A5A47}
+.kicker{color:#0B3D2C;letter-spacing:.14em}
+h2,.card h3{color:#0B3D2C}
+.card{border-color:var(--border)}
+.card:hover{transform:none;border-color:#0B3D2C}
+.card.yours{border:1px solid #0B3D2C;outline:3px solid #0B3D2C;outline-offset:-3px}
+.card .tag{color:#FFD700;background:#0B3D2C;font-family:JBM,monospace;letter-spacing:.06em;text-transform:uppercase;font-size:11px}
+.os,.os.win,.os.mac,.os.and{background:#E8EFEA;color:#0B3D2C}
+.card li:before{background:#E8EFEA url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230B3D2C' stroke-width='3.5' stroke-linecap='square'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center/10px no-repeat}
+.dl{background:#0B3D2C;color:#F8F8F5}
+.dl:hover{background:#114A36;transform:none}
+.yours .dl{background:#0B3D2C;color:#FFD700}
+.alt a:hover{color:#0B3D2C;border-color:#0B3D2C}
+.web{background:#fff;border:1px solid var(--border)}
+.web .os{background:#E8EFEA;color:#0B3D2C}
+.web .dl{background:#0B3D2C}
+.f .ic{background:#E8EFEA!important;color:#0B3D2C!important}
+.gallery figure{border:1px solid var(--border)}
+.phones figure{border:6px solid #0B3D2C}
+kbd{border-bottom-width:1px}
 </style>
 </head>
 <body>
 
 <nav>
   <div class="wrap">
-    <a class="logo" href="#"><span class="mark">A</span>AtlasIMS</a>
+    <a class="logo" href="#"><span class="mark"><img src="assets/logo-mark.png" alt=""></span>ATLAS <b>IMS</b></a>
     <div class="links">
       <a href="#download" class="keep">Download</a>
       <a href="#install">Install help</a>

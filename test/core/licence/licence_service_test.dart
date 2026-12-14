@@ -87,7 +87,7 @@ void main() {
 
   test('update offered only for a newer version', () async {
     final s = await withCached(
-      lic(expires: t0.add(const Duration(days: 9)), latest: '1.0.1'),
+      lic(expires: t0.add(const Duration(days: 9)), latest: '9.0.0'),
       () => t0,
     );
     expect(s.updateAvailable, isTrue);

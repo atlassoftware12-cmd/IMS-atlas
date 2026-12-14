@@ -215,7 +215,7 @@ class _StockPreview extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: palette.subtle,
-        borderRadius: BorderRadius.circular(AppSpace.radius),
+        borderRadius: BorderRadius.zero,
       ),
       child: Row(
         children: [

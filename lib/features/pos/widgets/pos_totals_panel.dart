@@ -111,7 +111,7 @@ class PosTotalsPanel extends StatelessWidget {
                     format: (v) => money(v.round()),
                     style: AppTypography.tabular(
                       theme.textTheme.displaySmall?.copyWith(
-                        color: palette.textPrimary,
+                        color: palette.heading,
                       ),
                     ),
                   ),
@@ -120,58 +120,54 @@ class PosTotalsPanel extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpace.lg),
-          AnimatedContainer(
-            duration: Motion.of(context, Motion.base),
-            curve: Motion.curve,
+          SizedBox(
             height: 56,
-            decoration: BoxDecoration(
-              gradient: state.isCartEmpty ? null : AppColors.moneyGradient,
-              color: state.isCartEmpty ? palette.subtle : null,
-              borderRadius: BorderRadius.circular(14),
-              boxShadow: state.isCartEmpty
-                  ? const []
-                  : [
-                      BoxShadow(
-                        color: AppColors.accent.withValues(alpha: 0.35),
-                        blurRadius: 18,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
-            ),
             child: FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: Colors.transparent,
-                disabledBackgroundColor: Colors.transparent,
-                foregroundColor: Colors.white,
-                shadowColor: Colors.transparent,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                textStyle: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+                backgroundColor: AppColors.green,
+                foregroundColor: AppColors.gold,
+                disabledBackgroundColor: palette.subtle,
+                disabledForegroundColor: palette.textTertiary,
+                shape: const RoundedRectangleBorder(),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
               ),
               onPressed: state.isCartEmpty || isCheckingOut ? null : onCheckout,
               child: isCheckingOut
-                  ? SizedBox.square(
+                  ? const SizedBox.square(
                       dimension: 20,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: theme.colorScheme.onSecondary,
+                        color: AppColors.gold,
                       ),
                     )
                   : Row(
-                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (!state.isCartEmpty) ...[
-                          const Icon(Icons.bolt_rounded, size: 20),
-                          const SizedBox(width: 6),
-                        ],
                         Text(
-                          state.isCartEmpty
-                              ? 'Charge'
-                              : 'Charge ${money(state.grandTotalMinor)}',
-                          style: AppTypography.tabular(null),
+                          'CHARGE',
+                          style: AppTypography.overline(
+                            state.isCartEmpty
+                                ? palette.textTertiary
+                                : AppColors.pearl,
+                          ).copyWith(fontSize: 12.5, letterSpacing: 1.6),
+                        ),
+                        const Spacer(),
+                        if (!state.isCartEmpty)
+                          Text(
+                            money(state.grandTotalMinor),
+                            style: AppTypography.tabular(
+                              theme.textTheme.titleLarge?.copyWith(
+                                color: AppColors.gold,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        const SizedBox(width: AppSpace.sm),
+                        Icon(
+                          Icons.arrow_forward,
+                          size: 18,
+                          color: state.isCartEmpty
+                              ? palette.textTertiary
+                              : AppColors.gold,
                         ),
                       ],
                     ),
@@ -244,10 +240,6 @@ class _SummaryLine extends StatelessWidget {
     );
 
     if (onTap == null) return row;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppSpace.radiusSm),
-      child: row,
-    );
+    return InkWell(onTap: onTap, borderRadius: BorderRadius.zero, child: row);
   }
 }

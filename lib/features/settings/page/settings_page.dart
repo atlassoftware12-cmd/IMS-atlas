@@ -133,7 +133,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       title: 'Appearance',
                       subtitle: 'How AtlasIMS looks on this device',
                       icon: Icons.palette_rounded,
-                      iconColor: AppColors.swatches[5],
+                      iconColor: AppColors.green,
                       child: Align(
                         alignment: Alignment.centerLeft,
                         child: SegmentedButton<ThemeMode>(
@@ -175,7 +175,7 @@ class _SettingsPageState extends State<SettingsPage> {
                               title: 'Store details',
                               subtitle: 'Printed at the top of every invoice',
                               icon: Icons.storefront_rounded,
-                              iconColor: AppColors.swatches[1],
+                              iconColor: AppColors.green,
                               child: Column(
                                 children: [
                                   TextFormField(
@@ -208,7 +208,7 @@ class _SettingsPageState extends State<SettingsPage> {
                               title: 'Billing',
                               subtitle: 'Defaults for Point of Sale',
                               icon: Icons.receipt_rounded,
-                              iconColor: AppColors.swatches[2],
+                              iconColor: AppColors.green,
                               child: Column(
                                 children: [
                                   Row(

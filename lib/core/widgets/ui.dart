@@ -6,7 +6,8 @@ import 'package:atlasims/features/pos/model/sale_model.dart';
 import 'package:atlasims/features/product/model/product_model.dart';
 import 'package:flutter/material.dart';
 
-/// A bordered surface with an optional header row (title, subtitle, action).
+/// A bordered, sharp-edged surface. The optional header is a strip with
+/// the title, a hairline under it, then the body.
 class SectionCard extends StatelessWidget {
   const SectionCard({
     super.key,
@@ -34,6 +35,7 @@ class SectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final palette = context.palette;
     final hasHeader = title != null || trailing != null;
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -41,50 +43,57 @@ class SectionCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (hasHeader)
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                padding.left,
-                padding.top,
-                padding.right - (trailing != null ? 8 : 0),
-                bodyPadding != null ? AppSpace.md : 0,
-              ),
-              child: Row(
-                children: [
-                  if (icon != null) ...[
-                    IconBadge(
-                      icon: icon!,
-                      color: iconColor ?? context.palette.brand,
-                    ),
-                    const SizedBox(width: AppSpace.md),
-                  ],
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (title != null)
-                          Text(
-                            title!,
-                            style: theme.textTheme.titleMedium,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        if (subtitle != null) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            subtitle!,
-                            style: theme.textTheme.bodySmall,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+          if (hasHeader) ...[
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 52),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  padding.left,
+                  AppSpace.sm,
+                  padding.right - (trailing != null ? 8 : 0),
+                  AppSpace.sm,
+                ),
+                child: Row(
+                  children: [
+                    if (icon != null) ...[
+                      Icon(icon, size: 16, color: palette.heading),
+                      const SizedBox(width: AppSpace.sm + 2),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (title != null)
+                            Text(
+                              title!,
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontSize: 14.5,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          if (subtitle != null) ...[
+                            const SizedBox(height: 1),
+                            Text(
+                              subtitle!,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: palette.textTertiary,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
-                  ),
-                  ?trailing,
-                ],
+                    ?trailing,
+                  ],
+                ),
               ),
             ),
+            Divider(color: palette.border),
+          ],
           Padding(
             padding:
                 bodyPadding ??
@@ -149,7 +158,7 @@ class MetricTile extends StatelessWidget {
   }
 }
 
-/// A small coloured dot used for status instead of filled pills.
+/// A small square marker used for status.
 class StatusDot extends StatelessWidget {
   const StatusDot({super.key, required this.color, this.size = 7});
 
@@ -158,10 +167,10 @@ class StatusDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return SizedBox(
       width: size,
       height: size,
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      child: ColoredBox(color: color),
     );
   }
 }
@@ -187,7 +196,8 @@ class StockLevel extends StatelessWidget {
   }
 }
 
-/// A small tinted capsule for status, payment method or category.
+/// A sharp-edged tag for status, payment method or category: tinted
+/// background, square marker or icon, monospaced label.
 class Pill extends StatelessWidget {
   const Pill({
     super.key,
@@ -206,20 +216,20 @@ class Pill extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: isDark ? 0.18 : 0.11),
-        borderRadius: BorderRadius.circular(999),
+        color: color.withValues(alpha: isDark ? 0.16 : 0.08),
+        border: Border(left: BorderSide(color: color, width: 2)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (dot) ...[
-            StatusDot(color: color, size: 6),
+            StatusDot(color: color, size: 5),
             const SizedBox(width: 6),
           ],
           if (icon != null) ...[
-            Icon(icon, size: 13, color: color),
+            Icon(icon, size: 12, color: color),
             const SizedBox(width: 4),
           ],
           Flexible(
@@ -231,6 +241,7 @@ class Pill extends StatelessWidget {
                 Theme.of(context).textTheme.labelSmall?.copyWith(
                   color: color,
                   fontWeight: FontWeight.w600,
+                  letterSpacing: 0.2,
                 ),
               ),
             ),
@@ -252,15 +263,15 @@ class PaymentPill extends StatelessWidget {
     final p = context.palette;
     final (Color color, IconData icon, String label) = switch (method) {
       PaymentMethod.cash => (p.positive, Icons.payments_outlined, 'Cash'),
-      PaymentMethod.card => (p.info, Icons.credit_card_rounded, 'Card'),
-      PaymentMethod.qr => (p.brand, Icons.qr_code_rounded, 'QR'),
+      PaymentMethod.card => (p.textSecondary, Icons.credit_card, 'Card'),
+      PaymentMethod.qr => (p.textSecondary, Icons.qr_code, 'QR'),
       PaymentMethod.credit => (p.warning, Icons.schedule_rounded, 'Credit'),
     };
     return Pill(label: label, color: color, icon: icon);
   }
 }
 
-/// A rounded, tinted square holding an icon.
+/// A sharp square holding an icon.
 class IconBadge extends StatelessWidget {
   const IconBadge({
     super.key,
@@ -279,11 +290,8 @@ class IconBadge extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: isDark ? 0.2 : 0.12),
-        borderRadius: BorderRadius.circular(size * 0.3),
-      ),
-      child: Icon(icon, size: size * 0.5, color: color),
+      color: color.withValues(alpha: isDark ? 0.18 : 0.09),
+      child: Icon(icon, size: size * 0.48, color: color),
     );
   }
 }
@@ -326,15 +334,14 @@ class InitialsAvatar extends StatelessWidget {
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: color.withValues(alpha: isDark ? 0.22 : 0.14),
+        color: color.withValues(alpha: isDark ? 0.22 : 0.1),
         shape: circle ? BoxShape.circle : BoxShape.rectangle,
-        borderRadius: circle ? null : BorderRadius.circular(size * 0.28),
       ),
       child: Text(
         initials(label),
         style: TextStyle(
-          fontFamily: AppTypography.fontFamily,
-          fontSize: size * 0.36,
+          fontFamily: AppTypography.monoFamily,
+          fontSize: size * 0.34,
           fontWeight: FontWeight.w700,
           color: color,
           height: 1,
@@ -344,8 +351,9 @@ class InitialsAvatar extends StatelessWidget {
   }
 }
 
-/// A metric card with a coloured icon, an animated number and a footnote.
-/// [highlight] renders it on the brand gradient for the headline metric.
+/// A metric tile: overline label, large monospaced figure, footnote.
+/// [highlight] sets it on deep green with the figure in gold, for the one
+/// number that matters most on the page.
 class StatCard extends StatelessWidget {
   const StatCard({
     super.key,
@@ -374,29 +382,23 @@ class StatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = context.palette;
-    final fg = highlight ? Colors.white : palette.textPrimary;
-    final muted = highlight
-        ? Colors.white.withValues(alpha: 0.78)
-        : palette.textSecondary;
+    final figure = highlight ? AppColors.gold : palette.heading;
+    final muted = highlight ? AppColors.sidebarText : palette.textTertiary;
 
     return Pressable(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(AppSpace.lg + 2),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.lg + 2,
+          AppSpace.lg,
+          AppSpace.lg + 2,
+          AppSpace.lg + 2,
+        ),
         decoration: BoxDecoration(
-          color: highlight ? null : theme.colorScheme.surface,
-          gradient: highlight ? AppColors.brandGradient : null,
-          borderRadius: BorderRadius.circular(AppSpace.radiusLg),
-          border: highlight ? null : Border.all(color: palette.border),
-          boxShadow: highlight
-              ? [
-                  BoxShadow(
-                    color: AppColors.brand.withValues(alpha: 0.28),
-                    blurRadius: 20,
-                    offset: const Offset(0, 6),
-                  ),
-                ]
-              : palette.softShadow,
+          color: highlight ? AppColors.green : theme.colorScheme.surface,
+          border: Border.all(
+            color: highlight ? AppColors.green : palette.border,
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -406,26 +408,20 @@ class StatCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    label,
+                    label.toUpperCase(),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelLarge?.copyWith(color: muted),
+                    style: AppTypography.overline(muted),
                   ),
                 ),
-                highlight
-                    ? Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.18),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Icon(icon, size: 18, color: Colors.white),
-                      )
-                    : IconBadge(icon: icon, color: color, size: 34),
+                Icon(
+                  icon,
+                  size: 16,
+                  color: highlight ? AppColors.gold : footnoteColor ?? muted,
+                ),
               ],
             ),
-            const SizedBox(height: AppSpace.md),
+            const SizedBox(height: AppSpace.lg),
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
@@ -433,7 +429,7 @@ class StatCard extends StatelessWidget {
                 value: value,
                 format: format,
                 style: AppTypography.tabular(
-                  theme.textTheme.headlineLarge?.copyWith(color: fg),
+                  theme.textTheme.headlineLarge?.copyWith(color: figure),
                 ),
               ),
             ),
@@ -444,7 +440,9 @@ class StatCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.labelMedium?.copyWith(
-                  color: footnoteColor ?? muted,
+                  color: highlight
+                      ? AppColors.sidebarText
+                      : footnoteColor ?? palette.textSecondary,
                 ),
               ),
             ],
@@ -528,7 +526,7 @@ class TableCard extends StatelessWidget {
         children: [
           if (header != null) ...[
             Container(
-              color: context.palette.subtle.withValues(alpha: 0.6),
+              color: context.palette.subtle,
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpace.lg,
                 vertical: AppSpace.md,
@@ -547,7 +545,7 @@ class TableCard extends StatelessWidget {
                 if (index >= 14) return row;
                 return FadeSlideIn(
                   delay: Motion.stagger(index),
-                  offset: const Offset(0, 10),
+                  offset: const Offset(0, 4),
                   child: row,
                 );
               },

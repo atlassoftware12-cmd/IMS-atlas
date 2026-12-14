@@ -40,7 +40,7 @@ class EmptyStateWidget extends StatelessWidget {
                   height: 60,
                   decoration: BoxDecoration(
                     color: palette.brandSoft,
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.zero,
                   ),
                   child: Icon(icon, size: 28, color: palette.brand),
                 ),

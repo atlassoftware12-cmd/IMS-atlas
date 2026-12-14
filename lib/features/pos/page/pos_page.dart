@@ -612,7 +612,7 @@ class _ProductPicker extends StatelessWidget {
                                 height: 32,
                                 decoration: BoxDecoration(
                                   color: palette.brandSoft,
-                                  borderRadius: BorderRadius.circular(10),
+                                  borderRadius: BorderRadius.zero,
                                 ),
                                 child: Icon(
                                   Icons.add_rounded,

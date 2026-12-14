@@ -16,6 +16,11 @@ const List<BarcodeFormat> kRetailBarcodeFormats = [
   BarcodeFormat.codabar,
 ];
 
+/// Camera feed size requested for scanning. Android otherwise defaults to
+/// 480x640, too low for thin retail barcodes on budget phones; devices that
+/// can't do 1080p fall back to their closest size.
+const Size kScannerResolution = Size(1920, 1080);
+
 /// Opens a modal bottom sheet to scan a single product barcode via camera
 /// or enter it manually as fallback.
 Future<String?> showSingleBarcodeScannerSheet(
@@ -59,6 +64,7 @@ class _SingleBarcodeScannerSheetState
     if (_supportsCamera) {
       _scannerController = MobileScannerController(
         formats: kRetailBarcodeFormats,
+        cameraResolution: kScannerResolution,
         detectionSpeed: DetectionSpeed.noDuplicates,
       );
     }
@@ -110,7 +116,7 @@ class _SingleBarcodeScannerSheetState
           const SizedBox(height: 12),
           if (_scannerController != null) ...[
             ClipRRect(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.zero,
               child: SizedBox(
                 height: 240,
                 child: MobileScanner(
@@ -148,7 +154,7 @@ class _SingleBarcodeScannerSheetState
               margin: const EdgeInsets.only(bottom: 12),
               decoration: BoxDecoration(
                 color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.zero,
               ),
               child: const Text(
                 'Camera scanning is available on mobile devices. Enter or paste a barcode below (or use a USB barcode wedge scanner).',

@@ -11,9 +11,11 @@ abstract final class AppSpace {
   static const double xl = 24;
   static const double xxl = 32;
 
-  static const double radiusSm = 8;
-  static const double radius = 10;
-  static const double radiusLg = 16;
+  /// Sharp corners everywhere: the design is built from straight edges
+  /// and hairline borders, not rounded cards.
+  static const double radiusSm = 0;
+  static const double radius = 0;
+  static const double radiusLg = 0;
 
   /// Max width for reading-heavy content (forms, settings).
   static const double formMaxWidth = 720;
@@ -25,8 +27,8 @@ abstract final class AppTheme {
     brightness: Brightness.light,
     palette: AppPalette.light,
     surface: AppColors.lightSurface,
-    primary: AppColors.brand,
-    onPrimary: Colors.white,
+    primary: AppColors.green,
+    onPrimary: AppColors.pearl,
     secondary: AppColors.accent,
   );
 
@@ -34,9 +36,9 @@ abstract final class AppTheme {
     brightness: Brightness.dark,
     palette: AppPalette.dark,
     surface: AppColors.darkSurface,
-    primary: const Color(0xFF7466F5),
-    onPrimary: Colors.white,
-    secondary: const Color(0xFF10B981),
+    primary: AppColors.gold,
+    onPrimary: AppColors.green,
+    secondary: AppColors.accentDark,
   );
 
   static ThemeData _build({
@@ -76,8 +78,8 @@ abstract final class AppTheme {
       outlineVariant: palette.border,
       shadow: Colors.black,
       scrim: Colors.black,
-      inverseSurface: isDark ? AppColors.lightSurface : AppColors.ink,
-      onInverseSurface: isDark ? AppColors.ink : Colors.white,
+      inverseSurface: isDark ? AppColors.pearl : AppColors.green,
+      onInverseSurface: isDark ? AppColors.green : AppColors.pearl,
       inversePrimary: palette.brandSoft,
       surfaceTint: Colors.transparent,
     );
@@ -86,18 +88,19 @@ abstract final class AppTheme {
       palette.textPrimary,
       palette.textSecondary,
       tertiary: palette.textTertiary,
+      heading: palette.heading,
     );
 
-    final radius = BorderRadius.circular(AppSpace.radius);
-    final roundedRect = RoundedRectangleBorder(borderRadius: radius);
+    const radius = BorderRadius.zero;
+    const roundedRect = RoundedRectangleBorder();
     OutlineInputBorder inputBorder(Color c, [double w = 1]) =>
         OutlineInputBorder(
           borderRadius: radius,
           borderSide: BorderSide(color: c, width: w),
         );
 
-    const buttonSize = Size(0, 40);
-    const buttonPadding = EdgeInsets.symmetric(horizontal: 16);
+    const buttonSize = Size(0, 42);
+    const buttonPadding = EdgeInsets.symmetric(horizontal: 18);
     final buttonText = text.labelLarge;
 
     return ThemeData(
@@ -142,10 +145,7 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppSpace.radiusLg),
-          side: BorderSide(color: palette.border),
-        ),
+        shape: RoundedRectangleBorder(side: BorderSide(color: palette.border)),
       ),
       listTileTheme: ListTileThemeData(
         dense: false,
@@ -172,7 +172,7 @@ abstract final class AppTheme {
         suffixIconColor: palette.textTertiary,
         border: inputBorder(palette.borderStrong),
         enabledBorder: inputBorder(palette.borderStrong),
-        focusedBorder: inputBorder(palette.brand, 1.8),
+        focusedBorder: inputBorder(palette.heading, 1.5),
         errorBorder: inputBorder(palette.danger),
         focusedErrorBorder: inputBorder(palette.danger, 1.5),
       ),
@@ -248,14 +248,14 @@ abstract final class AppTheme {
         checkmarkColor: onPrimary,
         showCheckmark: false,
         padding: const EdgeInsets.symmetric(horizontal: 4),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+        shape: const RoundedRectangleBorder(),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: SegmentedButton.styleFrom(
           backgroundColor: surface,
           foregroundColor: palette.textSecondary,
-          selectedBackgroundColor: palette.brandSoft,
-          selectedForegroundColor: palette.brand,
+          selectedBackgroundColor: palette.heading,
+          selectedForegroundColor: isDark ? AppColors.green : AppColors.pearl,
           side: BorderSide(color: palette.borderStrong),
           textStyle: text.labelMedium,
           shape: roundedRect,
@@ -264,15 +264,13 @@ abstract final class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: surface,
         surfaceTintColor: Colors.transparent,
-        elevation: 24,
-        shadowColor: Colors.black.withValues(alpha: 0.25),
+        elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: palette.border),
+          side: BorderSide(color: palette.borderStrong),
         ),
         titleTextStyle: text.titleLarge,
         contentTextStyle: text.bodyMedium,
-        barrierColor: const Color(0xFF0F1225).withValues(alpha: isDark ? 0.7 : 0.45),
+        barrierColor: AppColors.green.withValues(alpha: isDark ? 0.75 : 0.55),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: surface,
@@ -280,9 +278,7 @@ abstract final class AppTheme {
         elevation: 0,
         showDragHandle: true,
         dragHandleColor: palette.borderStrong,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-        ),
+        shape: const RoundedRectangleBorder(),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
@@ -296,10 +292,7 @@ abstract final class AppTheme {
         width: 420,
       ),
       tooltipTheme: TooltipThemeData(
-        decoration: BoxDecoration(
-          color: colorScheme.inverseSurface,
-          borderRadius: BorderRadius.circular(AppSpace.radiusSm),
-        ),
+        decoration: BoxDecoration(color: colorScheme.inverseSurface),
         textStyle: text.labelSmall?.copyWith(
           color: colorScheme.onInverseSurface,
         ),
@@ -311,8 +304,7 @@ abstract final class AppTheme {
         elevation: 0,
         textStyle: text.bodyMedium?.copyWith(color: palette.textPrimary),
         shape: RoundedRectangleBorder(
-          borderRadius: radius,
-          side: BorderSide(color: palette.border),
+          side: BorderSide(color: palette.borderStrong),
         ),
       ),
       menuTheme: MenuThemeData(
@@ -322,8 +314,7 @@ abstract final class AppTheme {
           elevation: const WidgetStatePropertyAll(0),
           shape: WidgetStatePropertyAll(
             RoundedRectangleBorder(
-              borderRadius: radius,
-              side: BorderSide(color: palette.border),
+              side: BorderSide(color: palette.borderStrong),
             ),
           ),
         ),
@@ -332,12 +323,14 @@ abstract final class AppTheme {
         textStyle: text.bodyMedium?.copyWith(color: palette.textPrimary),
       ),
       tabBarTheme: TabBarThemeData(
-        labelColor: palette.brand,
+        labelColor: palette.heading,
         unselectedLabelColor: palette.textTertiary,
         labelStyle: text.labelLarge,
         unselectedLabelStyle: text.labelLarge,
-        indicatorColor: palette.brand,
-        indicatorSize: TabBarIndicatorSize.label,
+        indicator: UnderlineTabIndicator(
+          borderSide: BorderSide(color: palette.heading, width: 2),
+        ),
+        indicatorSize: TabBarIndicatorSize.tab,
         dividerColor: palette.border,
         overlayColor: const WidgetStatePropertyAll(Colors.transparent),
       ),
@@ -347,7 +340,7 @@ abstract final class AppTheme {
         space: 1,
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: palette.brand,
+        color: palette.heading,
         linearTrackColor: palette.subtle,
         circularTrackColor: Colors.transparent,
       ),
@@ -367,7 +360,7 @@ abstract final class AppTheme {
         ),
         checkColor: WidgetStatePropertyAll(onPrimary),
         side: BorderSide(color: palette.borderStrong, width: 1.5),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+        shape: const RoundedRectangleBorder(),
       ),
       radioTheme: RadioThemeData(
         fillColor: WidgetStateProperty.resolveWith(
@@ -381,12 +374,12 @@ abstract final class AppTheme {
         elevation: 0,
         height: 64,
         indicatorColor: palette.brandSoft,
-        indicatorShape: const StadiumBorder(),
+        indicatorShape: const RoundedRectangleBorder(),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         labelTextStyle: WidgetStateProperty.resolveWith(
           (s) => text.labelSmall?.copyWith(
             color: s.contains(WidgetState.selected)
-                ? palette.brand
+                ? palette.heading
                 : palette.textTertiary,
             fontWeight: s.contains(WidgetState.selected)
                 ? FontWeight.w600
@@ -397,7 +390,7 @@ abstract final class AppTheme {
           (s) => IconThemeData(
             size: 22,
             color: s.contains(WidgetState.selected)
-                ? palette.brand
+                ? palette.heading
                 : palette.textTertiary,
           ),
         ),

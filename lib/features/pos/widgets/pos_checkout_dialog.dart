@@ -109,7 +109,7 @@ class _PosCheckoutDialogState extends State<_PosCheckoutDialog> {
                   ),
                   decoration: BoxDecoration(
                     color: context.palette.subtle,
-                    borderRadius: BorderRadius.circular(AppSpace.radius),
+                    borderRadius: BorderRadius.zero,
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
