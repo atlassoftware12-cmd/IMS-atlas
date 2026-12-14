@@ -89,15 +89,16 @@ abstract final class AppColors {
   static const Color lightTextSecondary = Color(0xFF56635C);
   static const Color lightTextTertiary = Color(0xFF8A958F);
 
-  // Dark surfaces: the brand green, deepened.
-  static const Color darkBackground = Color(0xFF06231A);
-  static const Color darkSurface = Color(0xFF0B2E22);
-  static const Color darkSubtle = Color(0xFF0F3628);
-  static const Color darkBorder = Color(0xFF1C4636);
-  static const Color darkBorderStrong = Color(0xFF2A5A47);
+  // Dark surfaces: neutral charcoal. Green and gold are kept for
+  // highlights only, never large fills.
+  static const Color darkBackground = Color(0xFF111312);
+  static const Color darkSurface = Color(0xFF1A1C1B);
+  static const Color darkSubtle = Color(0xFF232624);
+  static const Color darkBorder = Color(0xFF2E3230);
+  static const Color darkBorderStrong = Color(0xFF3E4340);
   static const Color darkTextPrimary = pearl;
-  static const Color darkTextSecondary = Color(0xFFB5C4BB);
-  static const Color darkTextTertiary = Color(0xFF7D9187);
+  static const Color darkTextSecondary = Color(0xFFB6BBB8);
+  static const Color darkTextTertiary = Color(0xFF828884);
 }
 
 /// Mode-aware semantic tokens not covered by [ColorScheme].
@@ -156,7 +157,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color shadow;
 
   // Navigation (sidebar / bottom bar). Light mode keeps it white with green
-  // only on the selected item; dark mode is the deep green of the logo.
+  // only on the selected item; dark mode is charcoal with gold on the selected item.
   final Color navBg;
   final Color navHover;
   final Color navLine;
@@ -211,20 +212,20 @@ class AppPalette extends ThemeExtension<AppPalette> {
     heading: AppColors.pearl,
     brand: AppColors.gold,
     onBrand: AppColors.green,
-    brandSoft: Color(0xFF1E3A22),
+    brandSoft: Color(0xFF2B2915),
     positive: AppColors.accentDark,
     warning: Color(0xFFF2B84B),
     danger: Color(0xFFF0806F),
     info: Color(0xFF8CB8D8),
     shadow: Color(0x00000000),
-    navBg: AppColors.green,
-    navHover: AppColors.greenHover,
-    navLine: AppColors.greenLine,
-    navText: AppColors.sidebarText,
-    navMuted: AppColors.sidebarMuted,
+    navBg: AppColors.darkSurface,
+    navHover: AppColors.darkSubtle,
+    navLine: AppColors.darkBorder,
+    navText: AppColors.darkTextSecondary,
+    navMuted: AppColors.darkTextTertiary,
     navStrong: AppColors.pearl,
     navAccent: AppColors.gold,
-    bannerBg: AppColors.green,
+    bannerBg: AppColors.darkSubtle,
     bannerText: AppColors.pearl,
   );
 

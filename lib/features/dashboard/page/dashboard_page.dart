@@ -251,7 +251,7 @@ class _MetricsStrip extends StatelessWidget {
         value: stats.totalProducts,
         format: count,
         icon: Icons.inventory_2_rounded,
-        color: AppColors.green,
+        color: p.brand,
         footnote: '${stats.totalStockItems} units in stock',
         onTap: () => context.go(AppRoutes.products),
       ),
