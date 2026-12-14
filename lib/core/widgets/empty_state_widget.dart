@@ -1,5 +1,6 @@
 import 'package:atlasims/core/theme/app_colors.dart';
 import 'package:atlasims/core/theme/app_theme.dart';
+import 'package:atlasims/core/widgets/motion.dart';
 import 'package:flutter/material.dart';
 
 /// Empty-state placeholder: a small icon tile, one line of title, one line
@@ -32,14 +33,17 @@ class EmptyStateWidget extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: palette.subtle,
-                  borderRadius: BorderRadius.circular(AppSpace.radiusLg),
+              FadeSlideIn(
+                scale: 0.85,
+                child: Container(
+                  width: 60,
+                  height: 60,
+                  decoration: BoxDecoration(
+                    color: palette.brandSoft,
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Icon(icon, size: 28, color: palette.brand),
                 ),
-                child: Icon(icon, size: 22, color: palette.textSecondary),
               ),
               const SizedBox(height: AppSpace.lg),
               Text(
@@ -57,7 +61,7 @@ class EmptyStateWidget extends StatelessWidget {
               ],
               if (actionLabel != null && onAction != null) ...[
                 const SizedBox(height: AppSpace.lg),
-                OutlinedButton(onPressed: onAction, child: Text(actionLabel!)),
+                FilledButton(onPressed: onAction, child: Text(actionLabel!)),
               ],
             ],
           ),

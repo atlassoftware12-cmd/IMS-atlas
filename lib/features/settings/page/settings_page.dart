@@ -7,6 +7,7 @@ import 'package:atlasims/core/widgets/module_app_bar.dart';
 import 'package:atlasims/features/settings/bloc/settings_bloc.dart';
 import 'package:atlasims/features/settings/bloc/settings_event.dart';
 import 'package:atlasims/features/settings/bloc/settings_state.dart';
+import 'package:atlasims/core/theme/app_colors.dart';
 import 'package:atlasims/core/theme/app_theme.dart';
 import 'package:atlasims/core/widgets/ui.dart';
 import 'package:flutter/material.dart';
@@ -131,6 +132,8 @@ class _SettingsPageState extends State<SettingsPage> {
                     SectionCard(
                       title: 'Appearance',
                       subtitle: 'How AtlasIMS looks on this device',
+                      icon: Icons.palette_rounded,
+                      iconColor: AppColors.swatches[5],
                       child: Align(
                         alignment: Alignment.centerLeft,
                         child: SegmentedButton<ThemeMode>(
@@ -171,6 +174,8 @@ class _SettingsPageState extends State<SettingsPage> {
                             SectionCard(
                               title: 'Store details',
                               subtitle: 'Printed at the top of every invoice',
+                              icon: Icons.storefront_rounded,
+                              iconColor: AppColors.swatches[1],
                               child: Column(
                                 children: [
                                   TextFormField(
@@ -202,6 +207,8 @@ class _SettingsPageState extends State<SettingsPage> {
                             SectionCard(
                               title: 'Billing',
                               subtitle: 'Defaults for Point of Sale',
+                              icon: Icons.receipt_rounded,
+                              iconColor: AppColors.swatches[2],
                               child: Column(
                                 children: [
                                   Row(

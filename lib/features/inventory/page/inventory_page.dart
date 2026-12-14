@@ -164,21 +164,29 @@ class _InventoryPageState extends State<InventoryPage> {
   Widget _productCell(ProductModel product, {String? extra}) {
     final theme = Theme.of(context);
     final meta = [product.categoryName ?? 'Uncategorised', ?extra].join(' · ');
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Row(
       children: [
-        Text(
-          product.name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.titleSmall,
-        ),
-        const SizedBox(height: 2),
-        Text(
-          meta,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.labelSmall,
+        InitialsAvatar(label: product.name, colorKey: product.categoryName),
+        const SizedBox(width: AppSpace.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                product.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleSmall,
+              ),
+              const SizedBox(height: 2),
+              Text(
+                meta,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSmall,
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -236,6 +244,7 @@ class _InventoryPageState extends State<InventoryPage> {
             header: wide
                 ? const Row(
                     children: [
+                      SizedBox(width: 48),
                       Expanded(child: TableHeaderText('Product')),
                       SizedBox(width: 120, child: TableHeaderText('Minimum')),
                       SizedBox(width: 140, child: TableHeaderText('On hand')),
@@ -334,6 +343,7 @@ class _InventoryPageState extends State<InventoryPage> {
       header: _wide
           ? const Row(
               children: [
+                SizedBox(width: 48),
                 Expanded(child: TableHeaderText('Product')),
                 SizedBox(width: 140, child: TableHeaderText('On hand')),
                 SizedBox(width: 120, child: TableHeaderText('Minimum')),

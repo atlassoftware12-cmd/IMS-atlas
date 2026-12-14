@@ -247,6 +247,7 @@ class _ProductTable extends StatelessWidget {
       header: wide
           ? const Row(
               children: [
+                SizedBox(width: 52),
                 Expanded(child: TableHeaderText('Product')),
                 SizedBox(width: _barcodeW, child: TableHeaderText('Barcode')),
                 SizedBox(width: _stockW, child: TableHeaderText('Stock')),
@@ -286,6 +287,12 @@ class _ProductTable extends StatelessWidget {
             ),
             child: Row(
               children: [
+                InitialsAvatar(
+                  label: product.name,
+                  colorKey: product.categoryName,
+                  size: 40,
+                ),
+                const SizedBox(width: AppSpace.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

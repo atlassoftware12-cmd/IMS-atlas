@@ -1,6 +1,7 @@
 import 'package:atlasims/core/theme/app_colors.dart';
 import 'package:atlasims/core/theme/app_theme.dart';
 import 'package:atlasims/core/utils/app_constants.dart';
+import 'package:atlasims/core/widgets/motion.dart';
 import 'package:atlasims/features/settings/bloc/settings_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -153,8 +154,12 @@ class _AppShellState extends State<AppShell> {
                 currentIndex: currentIndex,
                 onSelect: _onSelectBranch,
               ),
-              VerticalDivider(width: 1, color: context.palette.border),
-              Expanded(child: widget.navigationShell),
+              Expanded(
+                child: _BranchTransition(
+                  index: currentIndex,
+                  child: widget.navigationShell,
+                ),
+              ),
             ],
           ),
         ),
@@ -172,6 +177,7 @@ class _AppShellState extends State<AppShell> {
         resizeToAvoidBottomInset: false,
         drawer: Drawer(
           width: 280,
+          backgroundColor: AppColors.sidebar,
           shape: const RoundedRectangleBorder(),
           child: SafeArea(
             child: _Sidebar(
@@ -181,7 +187,10 @@ class _AppShellState extends State<AppShell> {
             ),
           ),
         ),
-        body: widget.navigationShell,
+        body: _BranchTransition(
+          index: currentIndex,
+          child: widget.navigationShell,
+        ),
         bottomNavigationBar: DecoratedBox(
           decoration: BoxDecoration(
             border: Border(top: BorderSide(color: context.palette.border)),
@@ -227,7 +236,6 @@ class _Sidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = context.palette;
     final theme = Theme.of(context);
     final storeName = context.select<SettingsBloc, String>(
       (b) => b.state.settings?.storeName ?? AppConstants.defaultStoreName,
@@ -240,11 +248,19 @@ class _Sidebar extends StatelessWidget {
       onTap: () => onSelect(branch),
     );
 
-    return Container(
-      width: expanded ? 240 : 72,
-      color: theme.colorScheme.surface,
-      padding: EdgeInsets.symmetric(
-        horizontal: expanded ? AppSpace.md : AppSpace.md,
+    return AnimatedContainer(
+      duration: Motion.of(context, Motion.base),
+      curve: Motion.curve,
+      width: expanded ? 248 : 76,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [AppColors.sidebar, Color(0xFF151A36)],
+        ),
+      ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.md,
         vertical: AppSpace.lg,
       ),
       child: Column(
@@ -267,8 +283,12 @@ class _Sidebar extends StatelessWidget {
                               AppSpace.sm,
                             ),
                             child: Text(
-                              label,
-                              style: theme.textTheme.labelSmall,
+                              label.toUpperCase(),
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: AppColors.sidebarMuted,
+                                letterSpacing: 1.1,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           )
                         : Padding(
@@ -276,7 +296,9 @@ class _Sidebar extends StatelessWidget {
                               vertical: AppSpace.md,
                               horizontal: AppSpace.md,
                             ),
-                            child: Divider(color: palette.border),
+                            child: Divider(
+                              color: Colors.white.withValues(alpha: 0.08),
+                            ),
                           ),
                   for (final b in branches) item(b),
                 ],
@@ -303,17 +325,25 @@ class _StoreIdentity extends StatelessWidget {
         ? 'A'
         : storeName.trim()[0].toUpperCase();
     final mark = Container(
-      width: 32,
-      height: 32,
+      width: 38,
+      height: 38,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: theme.colorScheme.primary,
-        borderRadius: BorderRadius.circular(AppSpace.radius),
+        gradient: AppColors.brandGradient,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.brand.withValues(alpha: 0.45),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       child: Text(
         initial,
-        style: theme.textTheme.titleMedium?.copyWith(
-          color: theme.colorScheme.onPrimary,
+        style: theme.textTheme.titleLarge?.copyWith(
+          color: Colors.white,
+          fontWeight: FontWeight.w700,
           height: 1,
         ),
       ),
@@ -340,10 +370,16 @@ class _StoreIdentity extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
                   ),
                 ),
-                Text(AppConstants.appName, style: theme.textTheme.labelSmall),
+                Text(
+                  AppConstants.appName,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: AppColors.sidebarMuted,
+                  ),
+                ),
               ],
             ),
           ),
@@ -353,7 +389,7 @@ class _StoreIdentity extends StatelessWidget {
   }
 }
 
-class _NavItem extends StatelessWidget {
+class _NavItem extends StatefulWidget {
   const _NavItem({
     required this.item,
     required this.selected,
@@ -367,58 +403,88 @@ class _NavItem extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final theme = Theme.of(context);
-    final color = selected ? palette.textPrimary : palette.textSecondary;
+  State<_NavItem> createState() => _NavItemState();
+}
 
-    final tile = Material(
-      color: selected ? palette.subtle : Colors.transparent,
-      borderRadius: BorderRadius.circular(AppSpace.radius),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppSpace.radius),
-        onTap: onTap,
-        child: SizedBox(
-          height: 38,
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: expanded ? AppSpace.md : 0,
-            ),
-            child: Row(
-              mainAxisAlignment: expanded
-                  ? MainAxisAlignment.start
-                  : MainAxisAlignment.center,
-              children: [
-                Icon(
+class _NavItemState extends State<_NavItem> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final selected = widget.selected;
+    final expanded = widget.expanded;
+    final item = widget.item;
+    final color = selected
+        ? Colors.white
+        : (_hover ? Colors.white : AppColors.sidebarText);
+    final duration = Motion.of(context, Motion.base);
+
+    final tile = MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: duration,
+          curve: Motion.curve,
+          height: 42,
+          padding: EdgeInsets.symmetric(horizontal: expanded ? AppSpace.md : 0),
+          decoration: BoxDecoration(
+            gradient: selected ? AppColors.brandGradient : null,
+            color: selected
+                ? null
+                : (_hover ? AppColors.sidebarHover : Colors.transparent),
+            borderRadius: BorderRadius.circular(AppSpace.radius + 2),
+            boxShadow: selected
+                ? [
+                    BoxShadow(
+                      color: AppColors.brand.withValues(alpha: 0.4),
+                      blurRadius: 14,
+                      offset: const Offset(0, 5),
+                    ),
+                  ]
+                : const [],
+          ),
+          child: Row(
+            mainAxisAlignment: expanded
+                ? MainAxisAlignment.start
+                : MainAxisAlignment.center,
+            children: [
+              AnimatedScale(
+                scale: selected ? 1.08 : 1,
+                duration: duration,
+                curve: Motion.spring,
+                child: Icon(
                   selected ? item.selectedIcon : item.icon,
-                  size: 19,
+                  size: 20,
                   color: color,
                 ),
-                if (expanded) ...[
-                  const SizedBox(width: AppSpace.md),
-                  Expanded(
-                    child: Text(
-                      item.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: color,
-                        fontWeight: selected
-                            ? FontWeight.w600
-                            : FontWeight.w500,
-                      ),
+              ),
+              if (expanded) ...[
+                const SizedBox(width: AppSpace.md),
+                Expanded(
+                  child: Text(
+                    item.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: color,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                     ),
                   ),
-                ],
+                ),
               ],
-            ),
+            ],
           ),
         ),
       ),
     );
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 2),
+      padding: const EdgeInsets.only(bottom: 4),
       child: Semantics(
         selected: selected,
         button: true,
@@ -426,6 +492,59 @@ class _NavItem extends StatelessWidget {
         child: expanded
             ? tile
             : Tooltip(message: item.label, preferBelow: false, child: tile),
+      ),
+    );
+  }
+}
+
+/// Fades and lifts the page in whenever the selected branch changes,
+/// without rebuilding the branch (state in each tab is kept).
+class _BranchTransition extends StatefulWidget {
+  const _BranchTransition({required this.index, required this.child});
+
+  final int index;
+  final Widget child;
+
+  @override
+  State<_BranchTransition> createState() => _BranchTransitionState();
+}
+
+class _BranchTransitionState extends State<_BranchTransition>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: Motion.base,
+    value: 1,
+  );
+  late final Animation<double> _t = CurvedAnimation(
+    parent: _c,
+    curve: Motion.curve,
+  );
+
+  @override
+  void didUpdateWidget(_BranchTransition old) {
+    super.didUpdateWidget(old);
+    if (old.index != widget.index && !Motion.reduced(context)) {
+      _c.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: Tween<double>(begin: 0.0, end: 1.0).animate(_t),
+      child: SlideTransition(
+        position: Tween(
+          begin: const Offset(0, 0.015),
+          end: Offset.zero,
+        ).animate(_t),
+        child: widget.child,
       ),
     );
   }

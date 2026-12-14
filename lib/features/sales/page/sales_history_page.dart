@@ -285,15 +285,27 @@ class _SalesTable extends StatelessWidget {
                 ),
               ),
               Expanded(
-                child: Text(
-                  customer,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: sale.customerName == null
-                        ? context.palette.textTertiary
-                        : context.palette.textPrimary,
-                  ),
+                child: Row(
+                  children: [
+                    InitialsAvatar(
+                      label: sale.customerName ?? 'Walk in',
+                      size: 32,
+                      circle: true,
+                    ),
+                    const SizedBox(width: AppSpace.md),
+                    Expanded(
+                      child: Text(
+                        customer,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: sale.customerName == null
+                              ? context.palette.textTertiary
+                              : context.palette.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               SizedBox(
@@ -314,9 +326,9 @@ class _SalesTable extends StatelessWidget {
               ),
               SizedBox(
                 width: 120,
-                child: Text(
-                  sale.paymentMethod.label,
-                  style: theme.textTheme.bodySmall,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: PaymentPill(sale.paymentMethod),
                 ),
               ),
               SizedBox(width: 120, child: amount),
@@ -325,6 +337,12 @@ class _SalesTable extends StatelessWidget {
         } else {
           row = Row(
             children: [
+              InitialsAvatar(
+                label: sale.customerName ?? 'Walk in',
+                size: 38,
+                circle: true,
+              ),
+              const SizedBox(width: AppSpace.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -354,10 +372,7 @@ class _SalesTable extends StatelessWidget {
                 children: [
                   amount,
                   const SizedBox(height: 2),
-                  Text(
-                    sale.paymentMethod.label,
-                    style: theme.textTheme.labelSmall,
-                  ),
+                  PaymentPill(sale.paymentMethod),
                 ],
               ),
             ],

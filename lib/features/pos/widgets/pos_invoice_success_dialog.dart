@@ -2,6 +2,7 @@ import 'package:atlasims/core/theme/app_colors.dart';
 import 'package:atlasims/core/theme/app_theme.dart';
 import 'package:atlasims/core/theme/app_typography.dart';
 import 'package:atlasims/core/utils/money_utils.dart';
+import 'package:atlasims/core/widgets/motion.dart';
 import 'package:atlasims/features/pos/model/sale_model.dart';
 import 'package:flutter/material.dart';
 
@@ -42,48 +43,69 @@ class PosInvoiceSuccessDialog extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Container(
-                    width: 28,
-                    height: 28,
+              Center(
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: 1),
+                  duration: Motion.of(
+                    context,
+                    const Duration(milliseconds: 700),
+                  ),
+                  curve: Curves.elasticOut,
+                  builder: (context, v, child) =>
+                      Transform.scale(scale: v, child: child),
+                  child: Container(
+                    width: 64,
+                    height: 64,
                     decoration: BoxDecoration(
-                      color: palette.positive.withValues(alpha: 0.12),
+                      gradient: AppColors.moneyGradient,
                       shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.accent.withValues(alpha: 0.4),
+                          blurRadius: 22,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
                     ),
-                    child: Icon(
+                    child: const Icon(
                       Icons.check_rounded,
-                      size: 18,
-                      color: palette.positive,
+                      size: 36,
+                      color: Colors.white,
                     ),
                   ),
-                  const SizedBox(width: AppSpace.md),
-                  Expanded(
-                    child: Text(
-                      'Sale complete',
-                      style: theme.textTheme.titleLarge,
-                    ),
-                  ),
-                ],
+                ),
+              ),
+              const SizedBox(height: AppSpace.lg),
+              Text(
+                'Sale complete',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleLarge,
               ),
               const SizedBox(height: AppSpace.xl),
               Text(
                 isCredit && due > 0
                     ? 'Due on credit'
                     : (hasChange ? 'Change to give' : 'Total paid'),
+                textAlign: TextAlign.center,
                 style: theme.textTheme.labelMedium,
               ),
               const SizedBox(height: AppSpace.xs),
               FittedBox(
                 fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
+                alignment: Alignment.center,
                 child: Text(
                   isCredit && due > 0
                       ? money(due)
                       : (hasChange
                             ? money(sale.changeMinor)
                             : money(sale.grandTotalMinor)),
-                  style: AppTypography.tabular(theme.textTheme.displaySmall),
+                  style: AppTypography.tabular(
+                    theme.textTheme.displaySmall?.copyWith(
+                      color: hasChange || (isCredit && due > 0)
+                          ? palette.positive
+                          : palette.textPrimary,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: AppSpace.lg),

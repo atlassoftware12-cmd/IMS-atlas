@@ -4,6 +4,8 @@ import 'package:atlasims/core/theme/app_typography.dart';
 import 'package:atlasims/core/utils/money_utils.dart';
 import 'package:atlasims/core/widgets/single_input_dialog.dart';
 import 'package:atlasims/features/pos/model/cart_item_model.dart';
+import 'package:atlasims/core/widgets/motion.dart';
+import 'package:atlasims/core/widgets/ui.dart';
 import 'package:flutter/material.dart';
 
 /// Lines of the current sale: name and unit price, a quantity stepper,
@@ -53,8 +55,30 @@ class PosCartTable extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.barcode_reader, size: 28, color: palette.textTertiary),
-              const SizedBox(height: AppSpace.md),
+              FadeSlideIn(
+                scale: 0.8,
+                child: Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    gradient: AppColors.brandGradient,
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.brand.withValues(alpha: 0.3),
+                        blurRadius: 18,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.shopping_basket_rounded,
+                    size: 30,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpace.lg),
               Text('No items yet', style: theme.textTheme.titleSmall),
               const SizedBox(height: AppSpace.xs),
               Text(
@@ -68,6 +92,7 @@ class PosCartTable extends StatelessWidget {
       );
     }
 
+    final showAvatar = MediaQuery.sizeOf(context).width >= 600;
     return ListView.separated(
       padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
       itemCount: items.length,
@@ -78,65 +103,83 @@ class PosCartTable extends StatelessWidget {
       ),
       itemBuilder: (context, index) {
         final item = items[index];
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpace.lg,
-            AppSpace.md,
-            AppSpace.xs,
-            AppSpace.md,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.product.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${MoneyUtils.format(item.unitPriceMinor, currencySymbol: currencySymbol)} each',
-                      style: AppTypography.tabular(theme.textTheme.labelSmall),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: AppSpace.sm),
-              _QuantityStepper(
-                quantity: item.quantity,
-                onDecrement: () =>
-                    onQuantityChanged(item.productId, item.quantity - 1),
-                onIncrement: () =>
-                    onQuantityChanged(item.productId, item.quantity + 1),
-                onEdit: () => _editQuantityDialog(context, item),
-              ),
-              SizedBox(
-                width: 92,
-                child: Text(
-                  MoneyUtils.format(
-                    item.lineTotalMinor,
-                    currencySymbol: currencySymbol,
+        return FadeSlideIn(
+          key: ValueKey('cart-${item.productId}'),
+          offset: const Offset(24, 0),
+          duration: Motion.base,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.lg,
+              AppSpace.md,
+              AppSpace.xs,
+              AppSpace.md,
+            ),
+            child: Row(
+              children: [
+                if (showAvatar) ...[
+                  InitialsAvatar(
+                    label: item.product.name,
+                    colorKey: item.product.categoryName,
+                    size: 36,
                   ),
-                  textAlign: TextAlign.right,
-                  maxLines: 1,
-                  style: AppTypography.tabular(theme.textTheme.titleSmall),
+                  const SizedBox(width: AppSpace.md),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.product.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${MoneyUtils.format(item.unitPriceMinor, currencySymbol: currencySymbol)} each',
+                        style: AppTypography.tabular(
+                          theme.textTheme.labelSmall,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              IconButton(
-                tooltip: 'Remove ${item.product.name}',
-                visualDensity: VisualDensity.compact,
-                icon: Icon(
-                  Icons.close_rounded,
-                  size: 16,
-                  color: palette.textTertiary,
+                const SizedBox(width: AppSpace.sm),
+                _QuantityStepper(
+                  quantity: item.quantity,
+                  onDecrement: () =>
+                      onQuantityChanged(item.productId, item.quantity - 1),
+                  onIncrement: () =>
+                      onQuantityChanged(item.productId, item.quantity + 1),
+                  onEdit: () => _editQuantityDialog(context, item),
                 ),
-                onPressed: () => onRemoveItem(item.productId),
-              ),
-            ],
+                SizedBox(
+                  width: 92,
+                  child: AnimatedValueSwitcher(
+                    valueKey: item.lineTotalMinor,
+                    child: Text(
+                      MoneyUtils.format(
+                        item.lineTotalMinor,
+                        currencySymbol: currencySymbol,
+                      ),
+                      textAlign: TextAlign.right,
+                      maxLines: 1,
+                      style: AppTypography.tabular(theme.textTheme.titleSmall),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Remove ${item.product.name}',
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(
+                    Icons.close_rounded,
+                    size: 16,
+                    color: palette.textTertiary,
+                  ),
+                  onPressed: () => onRemoveItem(item.productId),
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -170,14 +213,14 @@ class _QuantityStepper extends StatelessWidget {
         child: SizedBox(
           width: 30,
           height: 30,
-          child: Icon(icon, size: 16, color: palette.textSecondary),
+          child: Icon(icon, size: 16, color: palette.brand),
         ),
       ),
     );
 
     return Container(
       decoration: BoxDecoration(
-        border: Border.all(color: palette.borderStrong),
+        color: palette.brandSoft,
         borderRadius: BorderRadius.circular(AppSpace.radius),
       ),
       child: Row(

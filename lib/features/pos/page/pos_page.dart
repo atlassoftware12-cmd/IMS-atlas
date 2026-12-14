@@ -8,6 +8,7 @@ import 'package:atlasims/core/utils/app_constants.dart';
 import 'package:atlasims/core/utils/money_utils.dart';
 import 'package:atlasims/core/widgets/confirm_dialog.dart';
 import 'package:atlasims/core/widgets/module_app_bar.dart';
+import 'package:atlasims/core/widgets/motion.dart';
 import 'package:atlasims/core/widgets/ui.dart';
 import 'package:atlasims/features/dashboard/bloc/dashboard_bloc.dart';
 import 'package:atlasims/features/dashboard/bloc/dashboard_event.dart';
@@ -444,13 +445,25 @@ class _SaleHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
+          IconBadge(
+            icon: Icons.shopping_cart_rounded,
+            color: context.palette.brand,
+            size: 32,
+          ),
+          const SizedBox(width: AppSpace.md),
           Text('Current sale', style: theme.textTheme.titleMedium),
           const SizedBox(width: AppSpace.sm),
-          Text(
-            itemCount == 0
-                ? 'Empty'
-                : '$itemCount item${itemCount == 1 ? '' : 's'}',
-            style: theme.textTheme.labelMedium,
+          AnimatedValueSwitcher(
+            valueKey: itemCount,
+            alignment: Alignment.centerLeft,
+            child: Pill(
+              label: itemCount == 0
+                  ? 'Empty'
+                  : '$itemCount item${itemCount == 1 ? '' : 's'}',
+              color: itemCount == 0
+                  ? context.palette.textTertiary
+                  : context.palette.brand,
+            ),
           ),
           const Spacer(),
           TextButton(onPressed: onClear, child: const Text('Clear')),
@@ -486,21 +499,24 @@ class _ProductPicker extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (showHeader) ...[
-            const Padding(
-              padding: EdgeInsets.fromLTRB(
+            Container(
+              color: palette.subtle.withValues(alpha: 0.6),
+              padding: const EdgeInsets.fromLTRB(
                 AppSpace.lg,
                 AppSpace.md,
                 AppSpace.lg,
                 AppSpace.md,
               ),
-              child: Row(
+              child: const Row(
                 children: [
+                  SizedBox(width: 48),
                   Expanded(child: TableHeaderText('Product')),
                   SizedBox(width: 110, child: TableHeaderText('In stock')),
                   SizedBox(
                     width: 110,
                     child: TableHeaderText('Price', align: TextAlign.right),
                   ),
+                  SizedBox(width: 48),
                 ],
               ),
             ),
@@ -526,8 +542,9 @@ class _ProductPicker extends StatelessWidget {
                     itemBuilder: (context, index) {
                       final product = products[index];
                       final code = product.barcode ?? product.sku;
-                      return InkWell(
+                      final row = InkWell(
                         onTap: () => onPick(product),
+                        hoverColor: palette.brandSoft.withValues(alpha: 0.5),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
                             horizontal: AppSpace.lg,
@@ -535,6 +552,11 @@ class _ProductPicker extends StatelessWidget {
                           ),
                           child: Row(
                             children: [
+                              InitialsAvatar(
+                                label: product.name,
+                                colorKey: product.categoryName,
+                              ),
+                              const SizedBox(width: AppSpace.md),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -584,9 +606,29 @@ class _ProductPicker extends StatelessWidget {
                                   ),
                                 ),
                               ),
+                              const SizedBox(width: AppSpace.md),
+                              Container(
+                                width: 32,
+                                height: 32,
+                                decoration: BoxDecoration(
+                                  color: palette.brandSoft,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Icon(
+                                  Icons.add_rounded,
+                                  size: 18,
+                                  color: palette.brand,
+                                ),
+                              ),
                             ],
                           ),
                         ),
+                      );
+                      if (index >= 14) return row;
+                      return FadeSlideIn(
+                        delay: Motion.stagger(index),
+                        offset: const Offset(0, 10),
+                        child: row,
                       );
                     },
                   ),

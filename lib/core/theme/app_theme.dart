@@ -11,9 +11,9 @@ abstract final class AppSpace {
   static const double xl = 24;
   static const double xxl = 32;
 
-  static const double radiusSm = 6;
-  static const double radius = 8;
-  static const double radiusLg = 12;
+  static const double radiusSm = 8;
+  static const double radius = 10;
+  static const double radiusLg = 16;
 
   /// Max width for reading-heavy content (forms, settings).
   static const double formMaxWidth = 720;
@@ -25,7 +25,7 @@ abstract final class AppTheme {
     brightness: Brightness.light,
     palette: AppPalette.light,
     surface: AppColors.lightSurface,
-    primary: AppColors.ink,
+    primary: AppColors.brand,
     onPrimary: Colors.white,
     secondary: AppColors.accent,
   );
@@ -34,9 +34,9 @@ abstract final class AppTheme {
     brightness: Brightness.dark,
     palette: AppPalette.dark,
     surface: AppColors.darkSurface,
-    primary: AppColors.primaryDark,
-    onPrimary: AppColors.ink,
-    secondary: AppColors.accentDark,
+    primary: const Color(0xFF7466F5),
+    onPrimary: Colors.white,
+    secondary: const Color(0xFF10B981),
   );
 
   static ThemeData _build({
@@ -52,10 +52,10 @@ abstract final class AppTheme {
       brightness: brightness,
       primary: primary,
       onPrimary: onPrimary,
-      primaryContainer: palette.subtle,
-      onPrimaryContainer: palette.textPrimary,
+      primaryContainer: palette.brandSoft,
+      onPrimaryContainer: palette.brand,
       secondary: secondary,
-      onSecondary: isDark ? AppColors.ink : Colors.white,
+      onSecondary: Colors.white,
       secondaryContainer: secondary.withValues(alpha: isDark ? 0.18 : 0.10),
       onSecondaryContainer: secondary,
       tertiary: palette.warning,
@@ -78,7 +78,7 @@ abstract final class AppTheme {
       scrim: Colors.black,
       inverseSurface: isDark ? AppColors.lightSurface : AppColors.ink,
       onInverseSurface: isDark ? AppColors.ink : Colors.white,
-      inversePrimary: isDark ? AppColors.ink : Colors.white,
+      inversePrimary: palette.brandSoft,
       surfaceTint: Colors.transparent,
     );
 
@@ -112,6 +112,16 @@ abstract final class AppTheme {
       splashFactory: InkRipple.splashFactory,
       visualDensity: VisualDensity.standard,
       extensions: [palette],
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.iOS: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.macOS: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.fuchsia: FadeForwardsPageTransitionsBuilder(),
+        },
+      ),
       iconTheme: IconThemeData(color: palette.textSecondary, size: 20),
       appBarTheme: AppBarTheme(
         backgroundColor: palette.background,
@@ -162,7 +172,7 @@ abstract final class AppTheme {
         suffixIconColor: palette.textTertiary,
         border: inputBorder(palette.borderStrong),
         enabledBorder: inputBorder(palette.borderStrong),
-        focusedBorder: inputBorder(palette.textPrimary, 1.5),
+        focusedBorder: inputBorder(palette.brand, 1.8),
         errorBorder: inputBorder(palette.danger),
         focusedErrorBorder: inputBorder(palette.danger, 1.5),
       ),
@@ -229,8 +239,8 @@ abstract final class AppTheme {
       ),
       chipTheme: ChipThemeData(
         backgroundColor: surface,
-        selectedColor: palette.textPrimary,
-        secondarySelectedColor: palette.textPrimary,
+        selectedColor: primary,
+        secondarySelectedColor: primary,
         disabledColor: palette.subtle,
         labelStyle: text.labelMedium?.copyWith(color: palette.textSecondary),
         secondaryLabelStyle: text.labelMedium?.copyWith(color: onPrimary),
@@ -244,8 +254,8 @@ abstract final class AppTheme {
         style: SegmentedButton.styleFrom(
           backgroundColor: surface,
           foregroundColor: palette.textSecondary,
-          selectedBackgroundColor: palette.subtle,
-          selectedForegroundColor: palette.textPrimary,
+          selectedBackgroundColor: palette.brandSoft,
+          selectedForegroundColor: palette.brand,
           side: BorderSide(color: palette.borderStrong),
           textStyle: text.labelMedium,
           shape: roundedRect,
@@ -254,14 +264,15 @@ abstract final class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: surface,
         surfaceTintColor: Colors.transparent,
-        elevation: 0,
+        elevation: 24,
+        shadowColor: Colors.black.withValues(alpha: 0.25),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppSpace.radiusLg + 2),
+          borderRadius: BorderRadius.circular(20),
           side: BorderSide(color: palette.border),
         ),
         titleTextStyle: text.titleLarge,
         contentTextStyle: text.bodyMedium,
-        barrierColor: Colors.black.withValues(alpha: isDark ? 0.6 : 0.32),
+        barrierColor: const Color(0xFF0F1225).withValues(alpha: isDark ? 0.7 : 0.45),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: surface,
@@ -321,11 +332,11 @@ abstract final class AppTheme {
         textStyle: text.bodyMedium?.copyWith(color: palette.textPrimary),
       ),
       tabBarTheme: TabBarThemeData(
-        labelColor: palette.textPrimary,
+        labelColor: palette.brand,
         unselectedLabelColor: palette.textTertiary,
         labelStyle: text.labelLarge,
         unselectedLabelStyle: text.labelLarge,
-        indicatorColor: palette.textPrimary,
+        indicatorColor: palette.brand,
         indicatorSize: TabBarIndicatorSize.label,
         dividerColor: palette.border,
         overlayColor: const WidgetStatePropertyAll(Colors.transparent),
@@ -336,7 +347,7 @@ abstract final class AppTheme {
         space: 1,
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: palette.textPrimary,
+        color: palette.brand,
         linearTrackColor: palette.subtle,
         circularTrackColor: Colors.transparent,
       ),
@@ -369,21 +380,24 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         height: 64,
-        indicatorColor: palette.subtle,
-        indicatorShape: roundedRect,
+        indicatorColor: palette.brandSoft,
+        indicatorShape: const StadiumBorder(),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         labelTextStyle: WidgetStateProperty.resolveWith(
           (s) => text.labelSmall?.copyWith(
             color: s.contains(WidgetState.selected)
-                ? palette.textPrimary
+                ? palette.brand
                 : palette.textTertiary,
+            fontWeight: s.contains(WidgetState.selected)
+                ? FontWeight.w600
+                : FontWeight.w500,
           ),
         ),
         iconTheme: WidgetStateProperty.resolveWith(
           (s) => IconThemeData(
             size: 22,
             color: s.contains(WidgetState.selected)
-                ? palette.textPrimary
+                ? palette.brand
                 : palette.textTertiary,
           ),
         ),
@@ -392,7 +406,7 @@ abstract final class AppTheme {
         backgroundColor: surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        indicatorColor: palette.subtle,
+        indicatorColor: palette.brandSoft,
         indicatorShape: roundedRect,
         tileHeight: 44,
         labelTextStyle: WidgetStatePropertyAll(text.labelLarge),

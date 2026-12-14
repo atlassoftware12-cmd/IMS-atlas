@@ -4,6 +4,7 @@ import 'package:atlasims/core/theme/app_typography.dart';
 import 'package:atlasims/core/utils/money_utils.dart';
 import 'package:atlasims/core/widgets/single_input_dialog.dart';
 import 'package:atlasims/features/pos/bloc/pos/pos_state.dart';
+import 'package:atlasims/core/widgets/motion.dart';
 import 'package:flutter/material.dart';
 
 /// Bill summary and the Charge action. Discount and tax are inline,
@@ -104,22 +105,51 @@ class PosTotalsPanel extends StatelessWidget {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerRight,
-                  child: Text(
-                    money(state.grandTotalMinor),
-                    style: AppTypography.tabular(theme.textTheme.displaySmall),
+                  child: AnimatedCount(
+                    value: state.grandTotalMinor,
+                    duration: const Duration(milliseconds: 450),
+                    format: (v) => money(v.round()),
+                    style: AppTypography.tabular(
+                      theme.textTheme.displaySmall?.copyWith(
+                        color: palette.textPrimary,
+                      ),
+                    ),
                   ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: AppSpace.lg),
-          SizedBox(
-            height: 52,
+          AnimatedContainer(
+            duration: Motion.of(context, Motion.base),
+            curve: Motion.curve,
+            height: 56,
+            decoration: BoxDecoration(
+              gradient: state.isCartEmpty ? null : AppColors.moneyGradient,
+              color: state.isCartEmpty ? palette.subtle : null,
+              borderRadius: BorderRadius.circular(14),
+              boxShadow: state.isCartEmpty
+                  ? const []
+                  : [
+                      BoxShadow(
+                        color: AppColors.accent.withValues(alpha: 0.35),
+                        blurRadius: 18,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+            ),
             child: FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: theme.colorScheme.secondary,
-                foregroundColor: theme.colorScheme.onSecondary,
-                textStyle: theme.textTheme.titleMedium,
+                backgroundColor: Colors.transparent,
+                disabledBackgroundColor: Colors.transparent,
+                foregroundColor: Colors.white,
+                shadowColor: Colors.transparent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                textStyle: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               onPressed: state.isCartEmpty || isCheckingOut ? null : onCheckout,
               child: isCheckingOut
@@ -130,11 +160,20 @@ class PosTotalsPanel extends StatelessWidget {
                         color: theme.colorScheme.onSecondary,
                       ),
                     )
-                  : Text(
-                      state.isCartEmpty
-                          ? 'Charge'
-                          : 'Charge ${money(state.grandTotalMinor)}',
-                      style: AppTypography.tabular(null),
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (!state.isCartEmpty) ...[
+                          const Icon(Icons.bolt_rounded, size: 20),
+                          const SizedBox(width: 6),
+                        ],
+                        Text(
+                          state.isCartEmpty
+                              ? 'Charge'
+                              : 'Charge ${money(state.grandTotalMinor)}',
+                          style: AppTypography.tabular(null),
+                        ),
+                      ],
                     ),
             ),
           ),
