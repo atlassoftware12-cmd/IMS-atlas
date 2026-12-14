@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -15,8 +17,9 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.atlasims"
+        // Permanent app id: never change it again, or phones treat the
+        // new version as a different app.
+        applicationId = "com.atlassoftware.atlasims"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -25,11 +28,33 @@ android {
         versionName = flutter.versionName
     }
 
+    // Release builds are signed with the permanent AtlasIMS key (CI secrets
+    // ANDROID_KEYSTORE_BASE64 / _PASSWORD / ANDROID_KEY_ALIAS). Every
+    // version must use the same key, or Android refuses to update the app
+    // ("package conflicts"). Without the key (local builds) the debug key
+    // is used: fine for testing, never for a published download.
+    val keystoreB64 = System.getenv("ANDROID_KEYSTORE_BASE64")
+    signingConfigs {
+        if (!keystoreB64.isNullOrBlank()) {
+            create("release") {
+                val file = layout.buildDirectory.file("atlasims-release.jks").get().asFile
+                file.parentFile.mkdirs()
+                file.writeBytes(Base64.getMimeDecoder().decode(keystoreB64))
+                storeFile = file
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (keystoreB64.isNullOrBlank()) {
+                signingConfigs.getByName("debug")
+            } else {
+                signingConfigs.getByName("release")
+            }
         }
     }
 }

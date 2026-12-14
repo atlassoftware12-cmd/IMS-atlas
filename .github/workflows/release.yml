@@ -46,12 +46,21 @@ jobs:
           printf 'dependency_overrides:\n  freezed: ^4.0.1\n' > pubspec_overrides.yaml
           flutter pub get
       - name: Build APKs
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
+          # Refuse to publish an APK signed with a throwaway key: phones
+          # could never update it.
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then echo "::error::ANDROID_KEYSTORE_BASE64 secret missing"; exit 1; fi
           flutter build apk --release
           mkdir -p dist && cp build/app/outputs/flutter-apk/app-release.apk dist/AtlasIMS-Android.apk
           flutter build apk --release --split-per-abi
           cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk dist/AtlasIMS-Android-arm64.apk
           cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk dist/AtlasIMS-Android-armv7.apk
+          # Show the signing certificate in the log (must stay the same).
+          "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs dist/AtlasIMS-Android-arm64.apk | grep -m1 SHA-256 || true
       - uses: actions/upload-artifact@v4
         with: { name: android, path: dist/*, retention-days: 14 }
 
