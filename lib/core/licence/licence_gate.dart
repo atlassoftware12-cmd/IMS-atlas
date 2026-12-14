@@ -1,10 +1,15 @@
+import 'package:atlasims/core/di/injection.dart';
 import 'package:atlasims/core/licence/licence_service.dart';
 import 'package:atlasims/core/theme/app_colors.dart';
 import 'package:atlasims/core/theme/app_typography.dart';
 import 'package:atlasims/core/update/update_dialog.dart';
 import 'package:atlasims/core/utils/app_constants.dart';
 import 'package:atlasims/core/widgets/motion.dart';
+import 'package:atlasims/features/settings/bloc/settings_bloc.dart';
+import 'package:atlasims/features/settings/bloc/settings_event.dart';
+import 'package:atlasims/features/settings/repositories/settings_repository.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -322,6 +327,8 @@ class _RegisterPageState extends State<_RegisterPage> {
       _busy = true;
       _error = null;
     });
+    // Read before the await: this page goes away once registered.
+    final settingsBloc = context.read<SettingsBloc>();
     try {
       await widget.service.register(
         name: _name.text,
@@ -330,11 +337,37 @@ class _RegisterPageState extends State<_RegisterPage> {
         email: _email.text,
         address: _address.text,
       );
+      await _fillStoreDetails(settingsBloc);
     } on LicenceException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// Uses the shop name, phone and address just typed as the store details
+  /// (Settings and the top of every bill), unless they were already set.
+  Future<void> _fillStoreDetails(SettingsBloc bloc) async {
+    final repo = sl<SettingsRepository>();
+    final current = (await repo.getSettings()).fold((_) => null, (s) => s);
+    if (current == null) return;
+    final shop = _shop.text.trim();
+    final phone = _phone.text.trim();
+    final address = _address.text.trim();
+    final untouched =
+        current.storeName == AppConstants.defaultStoreName ||
+        current.storeName.trim().isEmpty;
+    final updated = current.copyWith(
+      storeName: untouched && shop.isNotEmpty ? shop : current.storeName,
+      storePhone: (current.storePhone ?? '').isEmpty && phone.isNotEmpty
+          ? phone
+          : current.storePhone,
+      storeAddress: (current.storeAddress ?? '').isEmpty && address.isNotEmpty
+          ? address
+          : current.storeAddress,
+    );
+    if (updated == current) return;
+    bloc.add(SaveSettingsEvent(updated));
   }
 
   String? _required(String? v, String what) =>
