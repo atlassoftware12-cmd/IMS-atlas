@@ -180,7 +180,7 @@ class _AppShellState extends State<AppShell> {
         resizeToAvoidBottomInset: false,
         drawer: Drawer(
           width: 280,
-          backgroundColor: AppColors.sidebar,
+          backgroundColor: context.palette.navBg,
           shape: const RoundedRectangleBorder(),
           child: SafeArea(
             child: _Sidebar(
@@ -258,7 +258,10 @@ class _Sidebar extends StatelessWidget {
       duration: Motion.of(context, Motion.base),
       curve: Motion.curve,
       width: expanded ? 240 : 72,
-      color: AppColors.sidebar,
+      decoration: BoxDecoration(
+        color: context.palette.navBg,
+        border: Border(right: BorderSide(color: context.palette.navLine)),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -282,23 +285,23 @@ class _Sidebar extends StatelessWidget {
                             child: Text(
                               label.toUpperCase(),
                               style: AppTypography.overline(
-                                AppColors.sidebarMuted,
+                                context.palette.navMuted,
                               ),
                             ),
                           )
-                        : const Padding(
+                        : Padding(
                             padding: EdgeInsets.symmetric(
                               vertical: AppSpace.md,
                               horizontal: AppSpace.lg,
                             ),
-                            child: Divider(color: AppColors.greenLine),
+                            child: Divider(color: context.palette.navLine),
                           ),
                   for (final b in branches) item(b),
                 ],
               ],
             ),
           ),
-          const Divider(color: AppColors.greenLine),
+          Divider(color: context.palette.navLine),
           // Gold marker on Settings while an update is waiting there.
           ListenableBuilder(
             listenable: sl<LicenceService>(),
@@ -321,7 +324,7 @@ class _Sidebar extends StatelessWidget {
               ),
               child: Text(
                 'v${AppConstants.appVersion}',
-                style: AppTypography.overline(AppColors.sidebarMuted),
+                style: AppTypography.overline(context.palette.navMuted),
               ),
             )
           else
@@ -356,15 +359,15 @@ class _Brand extends StatelessWidget {
                   mark,
                   const SizedBox(width: AppSpace.md),
                   Text.rich(
-                    const TextSpan(
+                    TextSpan(
                       children: [
                         TextSpan(
                           text: 'ATLAS',
-                          style: TextStyle(color: AppColors.pearl),
+                          style: TextStyle(color: context.palette.navStrong),
                         ),
                         TextSpan(
                           text: ' IMS',
-                          style: TextStyle(color: AppColors.gold),
+                          style: TextStyle(color: context.palette.navAccent),
                         ),
                       ],
                     ),
@@ -398,22 +401,25 @@ class _StoreLine extends StatelessWidget {
         horizontal: AppSpace.xl,
         vertical: AppSpace.md,
       ),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border.symmetric(
-          horizontal: BorderSide(color: AppColors.greenLine),
+          horizontal: BorderSide(color: context.palette.navLine),
         ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('STORE', style: AppTypography.overline(AppColors.sidebarMuted)),
+          Text(
+            'STORE',
+            style: AppTypography.overline(context.palette.navMuted),
+          ),
           const SizedBox(height: 2),
           Text(
             storeName,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              color: AppColors.pearl,
+              color: context.palette.navStrong,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -455,7 +461,13 @@ class _NavItemState extends State<_NavItem> {
     final selected = widget.selected;
     final expanded = widget.expanded;
     final item = widget.item;
-    final color = selected || _hover ? AppColors.pearl : AppColors.sidebarText;
+    final p = context.palette;
+    final isDark = theme.brightness == Brightness.dark;
+    final color = selected
+        ? (isDark ? p.navStrong : p.navAccent)
+        : _hover
+        ? p.navStrong
+        : p.navText;
     final duration = Motion.of(context, Motion.fast);
 
     final tile = MouseRegion(
@@ -469,7 +481,7 @@ class _NavItemState extends State<_NavItem> {
           duration: duration,
           height: 44,
           color: selected || _hover
-              ? AppColors.sidebarHover
+              ? context.palette.navHover
               : Colors.transparent,
           child: Row(
             children: [
@@ -477,7 +489,9 @@ class _NavItemState extends State<_NavItem> {
               AnimatedContainer(
                 duration: duration,
                 width: 3,
-                color: selected ? AppColors.gold : Colors.transparent,
+                color: selected
+                    ? context.palette.navAccent
+                    : Colors.transparent,
               ),
               if (expanded) ...[
                 const SizedBox(width: AppSpace.xl - 3),
@@ -486,7 +500,9 @@ class _NavItemState extends State<_NavItem> {
                   child: Text(
                     widget.number.toString().padLeft(2, '0'),
                     style: AppTypography.overline(
-                      selected ? AppColors.gold : AppColors.sidebarMuted,
+                      selected
+                          ? context.palette.navAccent
+                          : context.palette.navMuted,
                     ),
                   ),
                 ),
@@ -502,16 +518,18 @@ class _NavItemState extends State<_NavItem> {
                   ),
                 ),
                 if (widget.badge) ...[
-                  const SizedBox.square(
+                  SizedBox.square(
                     dimension: 7,
-                    child: ColoredBox(color: AppColors.gold),
+                    child: ColoredBox(color: context.palette.navAccent),
                   ),
                   const SizedBox(width: AppSpace.sm),
                 ],
                 Icon(
                   selected ? item.selectedIcon : item.icon,
                   size: 17,
-                  color: selected ? AppColors.gold : AppColors.sidebarMuted,
+                  color: selected
+                      ? context.palette.navAccent
+                      : context.palette.navMuted,
                 ),
                 const SizedBox(width: AppSpace.lg),
               ] else
@@ -523,15 +541,17 @@ class _NavItemState extends State<_NavItem> {
                         Icon(
                           selected ? item.selectedIcon : item.icon,
                           size: 20,
-                          color: selected ? AppColors.gold : color,
+                          color: selected ? context.palette.navAccent : color,
                         ),
                         if (widget.badge)
-                          const Positioned(
+                          Positioned(
                             right: -4,
                             top: -3,
                             child: SizedBox.square(
                               dimension: 7,
-                              child: ColoredBox(color: AppColors.gold),
+                              child: ColoredBox(
+                                color: context.palette.navAccent,
+                              ),
                             ),
                           ),
                       ],

@@ -270,7 +270,7 @@ abstract final class AppTheme {
         ),
         titleTextStyle: text.titleLarge,
         contentTextStyle: text.bodyMedium,
-        barrierColor: AppColors.green.withValues(alpha: isDark ? 0.75 : 0.55),
+        barrierColor: Colors.black.withValues(alpha: isDark ? 0.6 : 0.35),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: surface,

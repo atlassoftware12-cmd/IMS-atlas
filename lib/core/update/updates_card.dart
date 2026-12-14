@@ -65,15 +65,18 @@ class UpdatesCard extends StatelessWidget {
               if (l != null) _Line(label: 'Account', value: l.email),
               const SizedBox(height: AppSpace.md),
               if (update)
-                // Deep green strip with the new version in gold.
+                // Light strip: green left rule, version in the brand colour.
                 Container(
-                  color: AppColors.green,
-                  padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+                  decoration: BoxDecoration(
+                    color: p.subtle,
+                    border: Border(left: BorderSide(color: p.brand, width: 3)),
+                  ),
+                  padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.new_releases_outlined,
-                        color: AppColors.gold,
+                        color: p.brand,
                         size: 20,
                       ),
                       const SizedBox(width: 10),
@@ -85,13 +88,13 @@ class UpdatesCard extends StatelessWidget {
                               'Version ${l.latestVersion} is available',
                               style: AppTypography.tabular(
                                 theme.textTheme.titleSmall,
-                              ).copyWith(color: AppColors.gold),
+                              ).copyWith(color: p.brand),
                             ),
                             if ((l.updateNote ?? '').isNotEmpty)
                               Text(
                                 l.updateNote!,
                                 style: theme.textTheme.bodySmall?.copyWith(
-                                  color: AppColors.sidebarText,
+                                  color: p.textSecondary,
                                 ),
                               ),
                           ],
@@ -99,10 +102,6 @@ class UpdatesCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       FilledButton(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.gold,
-                          foregroundColor: AppColors.green,
-                        ),
                         onPressed: () => showUpdateDialog(context, l),
                         child: const Text('Update now'),
                       ),

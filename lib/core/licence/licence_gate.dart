@@ -144,7 +144,8 @@ class _WithBanner extends StatelessWidget {
     return Column(
       children: [
         Material(
-          color: AppColors.green,
+          color: context.palette.bannerBg,
+          shape: Border(bottom: BorderSide(color: context.palette.border)),
           child: SafeArea(
             bottom: false,
             child: SizedBox(
@@ -152,10 +153,10 @@ class _WithBanner extends StatelessWidget {
               child: Row(
                 children: [
                   const SizedBox(width: 16),
-                  const Icon(
+                  Icon(
                     Icons.verified_outlined,
                     size: 16,
-                    color: AppColors.gold,
+                    color: context.palette.navAccent,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -163,8 +164,8 @@ class _WithBanner extends StatelessWidget {
                       text,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.pearl,
+                      style: TextStyle(
+                        color: context.palette.bannerText,
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
@@ -178,13 +179,13 @@ class _WithBanner extends StatelessWidget {
                           )
                         : _open(context, url),
                     style: TextButton.styleFrom(
-                      foregroundColor: AppColors.gold,
+                      foregroundColor: context.palette.navAccent,
                       textStyle: Theme.of(context).textTheme.labelLarge
                           ?.copyWith(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                             decoration: TextDecoration.underline,
-                            decorationColor: AppColors.gold,
+                            decorationColor: context.palette.navAccent,
                           ),
                     ),
                     child: Text(action!),
@@ -216,10 +217,11 @@ class _Frame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Scaffold(
-      backgroundColor: AppColors.sidebar,
+      backgroundColor: p.background,
       body: ColoredBox(
-        color: AppColors.green,
+        color: p.background,
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -239,20 +241,20 @@ class _Frame extends StatelessWidget {
                             height: 40,
                           ),
                           const SizedBox(width: 12),
-                          const Text.rich(
+                          Text.rich(
                             TextSpan(
                               children: [
                                 TextSpan(
                                   text: 'ATLAS',
-                                  style: TextStyle(color: AppColors.pearl),
+                                  style: TextStyle(color: p.navStrong),
                                 ),
                                 TextSpan(
                                   text: ' IMS',
-                                  style: TextStyle(color: AppColors.gold),
+                                  style: TextStyle(color: p.navAccent),
                                 ),
                               ],
                             ),
-                            style: TextStyle(
+                            style: const TextStyle(
                               fontFamily: AppTypography.monoFamily,
                               fontSize: 22,
                               fontWeight: FontWeight.w700,
@@ -267,6 +269,7 @@ class _Frame extends StatelessWidget {
                         elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.zero,
+                          side: BorderSide(color: p.border),
                         ),
                         child: Padding(
                           padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
@@ -274,12 +277,9 @@ class _Frame extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      const Text(
+                      Text(
                         'by ${AppConstants.developerName}',
-                        style: TextStyle(
-                          color: AppColors.sidebarText,
-                          fontSize: 12,
-                        ),
+                        style: TextStyle(color: p.textTertiary, fontSize: 12),
                       ),
                     ],
                   ),

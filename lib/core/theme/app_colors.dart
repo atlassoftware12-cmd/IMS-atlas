@@ -121,6 +121,15 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.danger,
     required this.info,
     required this.shadow,
+    required this.navBg,
+    required this.navHover,
+    required this.navLine,
+    required this.navText,
+    required this.navMuted,
+    required this.navStrong,
+    required this.navAccent,
+    required this.bannerBg,
+    required this.bannerText,
   });
 
   final Color background;
@@ -146,6 +155,20 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color info;
   final Color shadow;
 
+  // Navigation (sidebar / bottom bar). Light mode keeps it white with green
+  // only on the selected item; dark mode is the deep green of the logo.
+  final Color navBg;
+  final Color navHover;
+  final Color navLine;
+  final Color navText;
+  final Color navMuted;
+  final Color navStrong;
+  final Color navAccent;
+
+  // Top notice bar (trial days, updates).
+  final Color bannerBg;
+  final Color bannerText;
+
   /// No elevation in this design: surfaces are separated by hairlines.
   List<BoxShadow> get softShadow => const [];
 
@@ -166,6 +189,15 @@ class AppPalette extends ThemeExtension<AppPalette> {
     danger: AppColors.danger,
     info: AppColors.info,
     shadow: Color(0x00000000),
+    navBg: AppColors.lightSurface,
+    navHover: AppColors.lightSubtle,
+    navLine: AppColors.lightBorder,
+    navText: AppColors.lightTextSecondary,
+    navMuted: AppColors.lightTextTertiary,
+    navStrong: AppColors.lightTextPrimary,
+    navAccent: AppColors.green,
+    bannerBg: AppColors.lightSubtle,
+    bannerText: AppColors.lightTextPrimary,
   );
 
   static const dark = AppPalette(
@@ -185,6 +217,15 @@ class AppPalette extends ThemeExtension<AppPalette> {
     danger: Color(0xFFF0806F),
     info: Color(0xFF8CB8D8),
     shadow: Color(0x00000000),
+    navBg: AppColors.green,
+    navHover: AppColors.greenHover,
+    navLine: AppColors.greenLine,
+    navText: AppColors.sidebarText,
+    navMuted: AppColors.sidebarMuted,
+    navStrong: AppColors.pearl,
+    navAccent: AppColors.gold,
+    bannerBg: AppColors.green,
+    bannerText: AppColors.pearl,
   );
 
   @override
@@ -211,6 +252,15 @@ class AppPalette extends ThemeExtension<AppPalette> {
       danger: l(danger, other.danger),
       info: l(info, other.info),
       shadow: l(shadow, other.shadow),
+      navBg: l(navBg, other.navBg),
+      navHover: l(navHover, other.navHover),
+      navLine: l(navLine, other.navLine),
+      navText: l(navText, other.navText),
+      navMuted: l(navMuted, other.navMuted),
+      navStrong: l(navStrong, other.navStrong),
+      navAccent: l(navAccent, other.navAccent),
+      bannerBg: l(bannerBg, other.bannerBg),
+      bannerText: l(bannerText, other.bannerText),
     );
   }
 }

@@ -382,8 +382,10 @@ class StatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = context.palette;
-    final figure = highlight ? AppColors.gold : palette.heading;
-    final muted = highlight ? AppColors.sidebarText : palette.textTertiary;
+    // Highlighted card: same white card, with a green top rule and the
+    // figure in the brand colour. No filled green block.
+    final figure = highlight ? palette.brand : palette.heading;
+    final muted = palette.textTertiary;
 
     return Pressable(
       onTap: onTap,
@@ -395,10 +397,15 @@ class StatCard extends StatelessWidget {
           AppSpace.lg + 2,
         ),
         decoration: BoxDecoration(
-          color: highlight ? AppColors.green : theme.colorScheme.surface,
-          border: Border.all(
-            color: highlight ? AppColors.green : palette.border,
-          ),
+          color: theme.colorScheme.surface,
+          border: highlight
+              ? Border(
+                  top: BorderSide(color: palette.brand, width: 3),
+                  left: BorderSide(color: palette.border),
+                  right: BorderSide(color: palette.border),
+                  bottom: BorderSide(color: palette.border),
+                )
+              : Border.all(color: palette.border),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -417,7 +424,7 @@ class StatCard extends StatelessWidget {
                 Icon(
                   icon,
                   size: 16,
-                  color: highlight ? AppColors.gold : footnoteColor ?? muted,
+                  color: highlight ? palette.brand : footnoteColor ?? muted,
                 ),
               ],
             ),
@@ -440,9 +447,7 @@ class StatCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.labelMedium?.copyWith(
-                  color: highlight
-                      ? AppColors.sidebarText
-                      : footnoteColor ?? palette.textSecondary,
+                  color: footnoteColor ?? palette.textSecondary,
                 ),
               ),
             ],
