@@ -239,7 +239,7 @@ class _PosScannerPanelState extends State<PosScannerPanel>
                           }
                         }
                       },
-                      errorBuilder: (context, error, child) => ScannerErrorView(
+                      errorBuilder: (context, error) => ScannerErrorView(
                         error: error,
                         onRetry: _restartCamera,
                       ),

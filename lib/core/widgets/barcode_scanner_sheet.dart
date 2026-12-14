@@ -2,8 +2,6 @@ import 'package:atlasims/core/utils/validators.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-// ignore: implementation_imports
-import 'package:mobile_scanner/src/method_channel/mobile_scanner_method_channel.dart';
 
 /// Supported retail product barcode formats (QR-independent by default).
 const List<BarcodeFormat> kRetailBarcodeFormats = [
@@ -33,68 +31,39 @@ bool get cameraScanningSupported =>
 /// can't do 1080p fall back to their closest size.
 const Size kScannerResolution = Size(1920, 1080);
 
-/// Frees the phone camera even if a previous scanner never finished
-/// stopping. On Android every scanner in the app shares one camera: if a
-/// scanner is closed while its camera is still starting, the library
-/// skips the stop and the next scanner fails with "already started".
-Future<void> releaseScannerCamera() async {
-  final platform = MobileScannerPlatform.instance;
-  if (platform is MethodChannelMobileScanner) {
+/// Starts [controller], retrying once after a short pause if the camera
+/// fails to open (some phones need a moment after another scanner closed).
+/// The scanner library itself makes sure only one scanner holds the camera.
+Future<void> startScannerCamera(
+  MobileScannerController controller, {
+  bool Function()? stillWanted,
+}) async {
+  bool wanted() => stillWanted?.call() ?? true;
+  for (var attempt = 0; attempt < 2; attempt++) {
+    if (!wanted()) return;
+    final v = controller.value;
+    if (v.isRunning || v.isStarting) return;
+    if (attempt > 0) {
+      await controller.stop().catchError((Object _) {});
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      if (!wanted()) return;
+    }
     try {
-      await platform.stop(force: true);
+      await controller.start();
     } on Object {
-      // Nothing was running.
+      return; // Disposed or already starting.
+    }
+    final code = controller.value.error?.errorCode;
+    if (code != MobileScannerErrorCode.controllerAlreadyInitialized &&
+        code != MobileScannerErrorCode.genericError) {
+      return;
     }
   }
 }
 
-/// One camera start at a time across the whole app.
-Future<void> _cameraQueue = Future<void>.value();
-
-/// Starts [controller] safely: frees the camera first, and if it still
-/// fails to open, frees it again and retries once before showing an error.
-Future<void> startScannerCamera(
-  MobileScannerController controller, {
-  bool Function()? stillWanted,
-}) {
-  final run = _cameraQueue.then((_) async {
-    bool wanted() => stillWanted?.call() ?? true;
-    for (var attempt = 0; attempt < 2; attempt++) {
-      if (!wanted() || controller.value.isRunning) return;
-      await releaseScannerCamera();
-      if (attempt > 0) {
-        await Future<void>.delayed(const Duration(milliseconds: 700));
-        if (!wanted()) return;
-      }
-      try {
-        await controller.start();
-      } on MobileScannerException {
-        return; // Disposed meanwhile.
-      }
-      final code = controller.value.error?.errorCode;
-      if (code != MobileScannerErrorCode.controllerAlreadyInitialized &&
-          code != MobileScannerErrorCode.genericError) {
-        return;
-      }
-    }
-  });
-  _cameraQueue = run.catchError((Object _) {});
-  return _cameraQueue;
-}
-
-/// Stops and disposes [controller] and makes sure the camera is free.
-Future<void> closeScannerCamera(MobileScannerController controller) {
-  final run = _cameraQueue.then((_) async {
-    try {
-      await controller.stop();
-    } on Object {
-      // Already stopped or disposed.
-    }
-    await controller.dispose().catchError((Object _) {});
-    await releaseScannerCamera();
-  });
-  _cameraQueue = run.catchError((Object _) {});
-  return _cameraQueue;
+/// Stops and disposes [controller], freeing the camera.
+Future<void> closeScannerCamera(MobileScannerController controller) async {
+  await controller.dispose().catchError((Object _) {});
 }
 
 /// Plain-language reason the camera couldn't start, with what to do next.
@@ -246,7 +215,6 @@ class _SingleBarcodeScannerSheetState extends State<_SingleBarcodeScannerSheet>
     final c = _scannerController;
     if (c == null) return;
     await c.stop().catchError((Object _) {});
-    await releaseScannerCamera();
     await Future<void>.delayed(const Duration(milliseconds: 400));
     if (!mounted) return;
     await startScannerCamera(c, stillWanted: () => mounted);
@@ -314,7 +282,7 @@ class _SingleBarcodeScannerSheetState extends State<_SingleBarcodeScannerSheet>
                       }
                     }
                   },
-                  errorBuilder: (context, error, child) =>
+                  errorBuilder: (context, error) =>
                       ScannerErrorView(error: error, onRetry: _restartScanner),
                 ),
               ),
