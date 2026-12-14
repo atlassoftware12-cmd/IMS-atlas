@@ -138,10 +138,18 @@ class LicenceService extends ChangeNotifier {
 
   Licence? _licence;
   bool _checking = false;
+  DateTime? _lastChecked;
+  bool _lastCheckFailed = false;
 
   Licence? get licence => _licence;
   bool get enabled => _enabled;
   bool get checking => _checking;
+
+  /// When the server last answered a check (this session).
+  DateTime? get lastChecked => _lastChecked;
+
+  /// True when the last check couldn't reach the server.
+  bool get lastCheckFailed => _lastCheckFailed;
 
   /// "Now", never earlier than the latest time this device has seen, so
   /// turning the computer's clock back doesn't extend a licence.
@@ -273,7 +281,10 @@ class LicenceService extends ChangeNotifier {
         data: {'email': l.email, ..._deviceInfo()},
       );
       await _save(res.data!);
+      _lastChecked = _clock();
+      _lastCheckFailed = false;
     } on DioException catch (e) {
+      _lastCheckFailed = e.response == null;
       // The server no longer knows this email: register it again with the
       // details we already have rather than locking the shop out.
       if (e.response?.statusCode == 404) {

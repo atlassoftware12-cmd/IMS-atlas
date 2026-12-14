@@ -1,3 +1,5 @@
+import 'package:atlasims/core/di/injection.dart';
+import 'package:atlasims/core/licence/licence_service.dart';
 import 'package:atlasims/core/theme/app_colors.dart';
 import 'package:atlasims/core/theme/app_theme.dart';
 import 'package:atlasims/core/theme/app_typography.dart';
@@ -297,7 +299,18 @@ class _Sidebar extends StatelessWidget {
             ),
           ),
           const Divider(color: AppColors.greenLine),
-          item(AppShell._settingsBranch),
+          // Gold marker on Settings while an update is waiting there.
+          ListenableBuilder(
+            listenable: sl<LicenceService>(),
+            builder: (context, _) => _NavItem(
+              item: AppShell.destinations[AppShell._settingsBranch],
+              number: order.indexOf(AppShell._settingsBranch) + 1,
+              selected: currentIndex == AppShell._settingsBranch,
+              expanded: expanded,
+              badge: sl<LicenceService>().updateAvailable,
+              onTap: () => onSelect(AppShell._settingsBranch),
+            ),
+          ),
           if (expanded)
             Padding(
               padding: const EdgeInsets.fromLTRB(
@@ -417,10 +430,14 @@ class _NavItem extends StatefulWidget {
     required this.selected,
     required this.expanded,
     required this.onTap,
+    this.badge = false,
   });
 
   final NavDestinationItem item;
   final int number;
+
+  /// Shows a small gold square (e.g. "update available").
+  final bool badge;
   final bool selected;
   final bool expanded;
   final VoidCallback onTap;
@@ -484,6 +501,13 @@ class _NavItemState extends State<_NavItem> {
                     ),
                   ),
                 ),
+                if (widget.badge) ...[
+                  const SizedBox.square(
+                    dimension: 7,
+                    child: ColoredBox(color: AppColors.gold),
+                  ),
+                  const SizedBox(width: AppSpace.sm),
+                ],
                 Icon(
                   selected ? item.selectedIcon : item.icon,
                   size: 17,
@@ -492,10 +516,26 @@ class _NavItemState extends State<_NavItem> {
                 const SizedBox(width: AppSpace.lg),
               ] else
                 Expanded(
-                  child: Icon(
-                    selected ? item.selectedIcon : item.icon,
-                    size: 20,
-                    color: selected ? AppColors.gold : color,
+                  child: Center(
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Icon(
+                          selected ? item.selectedIcon : item.icon,
+                          size: 20,
+                          color: selected ? AppColors.gold : color,
+                        ),
+                        if (widget.badge)
+                          const Positioned(
+                            right: -4,
+                            top: -3,
+                            child: SizedBox.square(
+                              dimension: 7,
+                              child: ColoredBox(color: AppColors.gold),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
             ],

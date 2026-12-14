@@ -1,4 +1,7 @@
+import 'package:atlasims/core/di/injection.dart';
 import 'package:atlasims/core/extension/context_extension.dart';
+import 'package:atlasims/core/licence/licence_service.dart';
+import 'package:atlasims/core/update/updates_card.dart';
 import 'package:atlasims/core/utils/app_constants.dart';
 import 'package:atlasims/core/utils/validators.dart';
 import 'package:atlasims/core/widgets/error_state_widget.dart';
@@ -129,6 +132,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    UpdatesCard(service: sl<LicenceService>()),
+                    const SizedBox(height: AppSpace.lg),
                     SectionCard(
                       title: 'Appearance',
                       subtitle: 'How AtlasIMS looks on this device',
