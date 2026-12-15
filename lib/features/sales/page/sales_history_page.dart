@@ -14,6 +14,7 @@ import 'package:atlasims/features/sales/bloc/sales_event.dart';
 import 'package:atlasims/features/sales/bloc/sales_state.dart';
 import 'package:atlasims/features/sales/widgets/sale_detail_sheet.dart';
 import 'package:atlasims/features/settings/bloc/settings_bloc.dart';
+import 'package:atlasims/features/reports/daily_report_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
@@ -55,6 +56,12 @@ class _SalesHistoryPageState extends State<SalesHistoryPage> {
         title: 'Sales',
         subtitle: 'Every invoice, newest first',
         actions: [
+          OutlinedButton.icon(
+            onPressed: () => openDailyReport(context),
+            icon: const Icon(Icons.summarize_outlined, size: 18),
+            label: const Text('Day closing'),
+          ),
+          const SizedBox(width: 8),
           IconButton(
             tooltip: 'Refresh',
             icon: const Icon(Icons.refresh_rounded),

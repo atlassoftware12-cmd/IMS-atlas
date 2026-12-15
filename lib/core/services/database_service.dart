@@ -284,7 +284,48 @@ class DatabaseService {
   static final Map<int, Future<void> Function(DatabaseExecutor db)>
       _migrations = {
     2: _migrateV2AllowNegativeStock,
+    3: _migrateV3Returns,
   };
+
+  /// v3: returns, refunds and exchanges against a sale.
+  static Future<void> _migrateV3Returns(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE ${DatabaseTables.saleReturns} (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        sale_id INTEGER NOT NULL REFERENCES ${DatabaseTables.sales}(id) ON DELETE CASCADE,
+        return_number TEXT NOT NULL UNIQUE,
+        kind TEXT NOT NULL DEFAULT 'refund',
+        amount_minor INTEGER NOT NULL CHECK (amount_minor >= 0),
+        refund_method TEXT,
+        restocked INTEGER NOT NULL DEFAULT 1,
+        reason TEXT,
+        created_at TEXT NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX idx_sale_returns_sale_id '
+      'ON ${DatabaseTables.saleReturns}(sale_id)',
+    );
+    await db.execute(
+      'CREATE INDEX idx_sale_returns_created_at '
+      'ON ${DatabaseTables.saleReturns}(created_at)',
+    );
+    await db.execute('''
+      CREATE TABLE ${DatabaseTables.saleReturnItems} (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        return_id INTEGER NOT NULL REFERENCES ${DatabaseTables.saleReturns}(id) ON DELETE CASCADE,
+        sale_item_id INTEGER REFERENCES ${DatabaseTables.saleItems}(id) ON DELETE SET NULL,
+        product_id INTEGER REFERENCES ${DatabaseTables.products}(id) ON DELETE SET NULL,
+        product_name TEXT NOT NULL,
+        quantity INTEGER NOT NULL CHECK (quantity > 0),
+        amount_minor INTEGER NOT NULL CHECK (amount_minor >= 0)
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX idx_sale_return_items_return_id '
+      'ON ${DatabaseTables.saleReturnItems}(return_id)',
+    );
+  }
 
   /// v2: drops the `>= 0` CHECKs on stock columns so that "allow negative
   /// stock" overselling is recorded truthfully instead of being clamped to 0.

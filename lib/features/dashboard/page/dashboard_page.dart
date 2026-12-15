@@ -18,6 +18,7 @@ import 'package:atlasims/features/dashboard/model/dashboard_stats_model.dart';
 import 'package:atlasims/features/pos/model/sale_model.dart';
 import 'package:atlasims/features/product/model/product_model.dart';
 import 'package:atlasims/features/settings/bloc/settings_bloc.dart';
+import 'package:atlasims/core/backup/backup_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -102,6 +103,8 @@ class _DashboardPageState extends State<DashboardPage> {
             child: ListView(
               padding: pagePadding(context),
               children: [
+                if (stats.totalProducts > 0)
+                  const PageBody(child: BackupReminder()),
                 PageBody(
                   child: _DashboardContent(
                     stats: stats,

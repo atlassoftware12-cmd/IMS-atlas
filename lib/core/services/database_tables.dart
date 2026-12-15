@@ -6,4 +6,6 @@ abstract final class DatabaseTables {
   static const String saleItems = 'sale_items';
   static const String stockMovements = 'stock_movements';
   static const String settings = 'settings';
+  static const String saleReturns = 'sale_returns';
+  static const String saleReturnItems = 'sale_return_items';
 }

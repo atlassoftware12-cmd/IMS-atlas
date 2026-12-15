@@ -6,9 +6,15 @@ import 'package:atlasims/core/utils/app_constants.dart';
 import 'package:atlasims/core/utils/money_utils.dart';
 import 'package:atlasims/features/pos/model/sale_model.dart';
 import 'package:atlasims/features/pos/repositories/invoice_pdf_service.dart';
+import 'package:atlasims/core/route/app_routes.dart';
+import 'package:atlasims/features/pos/bloc/pos/pos_bloc.dart';
+import 'package:atlasims/features/pos/bloc/pos/pos_event.dart';
+import 'package:atlasims/features/returns/return_dialog.dart';
+import 'package:atlasims/features/returns/returns_service.dart';
 import 'package:atlasims/features/settings/bloc/settings_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 /// Displays an itemized historical invoice with PDF export and printing.
 Future<void> showSaleDetailSheet(BuildContext context, SaleModel sale) {
@@ -20,10 +26,61 @@ Future<void> showSaleDetailSheet(BuildContext context, SaleModel sale) {
   );
 }
 
-class _SaleDetailSheet extends StatelessWidget {
+class _SaleDetailSheet extends StatefulWidget {
   const _SaleDetailSheet({required this.sale});
 
   final SaleModel sale;
+
+  @override
+  State<_SaleDetailSheet> createState() => _SaleDetailSheetState();
+}
+
+class _SaleDetailSheetState extends State<_SaleDetailSheet> {
+  SaleModel get sale => widget.sale;
+  List<SaleReturnModel> _returns = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadReturns();
+  }
+
+  Future<void> _loadReturns() async {
+    final id = sale.id;
+    if (id == null) return;
+    final list = await sl<ReturnsService>().returnsForSale(id);
+    if (mounted) setState(() => _returns = list);
+  }
+
+  Future<void> _startReturn(String currencySymbol) async {
+    final saved = await showReturnDialog(
+      context,
+      sale: sale,
+      currencySymbol: currencySymbol,
+    );
+    if (saved == null || !mounted) return;
+    final amount = MoneyUtils.format(
+      saved.amountMinor,
+      currencySymbol: currencySymbol,
+    );
+    if (saved.kind == ReturnKind.exchange) {
+      final pos = context.read<PosBloc>();
+      final router = GoRouter.of(context);
+      context.showSuccessSnackBar(
+        'Exchange ${saved.returnNumber}: $amount credit is taken off the '
+        'next bill. Add the new items.',
+      );
+      Navigator.of(context).pop();
+      pos.add(PosUpdateDiscountEvent(saved.amountMinor));
+      router.go(AppRoutes.pos);
+    } else {
+      context.showSuccessSnackBar(
+        'Refund ${saved.returnNumber} saved. Give $amount back '
+        'by ${saved.refundMethod?.label ?? 'cash'}.',
+      );
+      _loadReturns();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -133,7 +190,25 @@ class _SaleDetailSheet extends StatelessWidget {
                 ),
                 bold: true,
               ),
+              for (final r in _returns)
+                _line(
+                  context,
+                  '${r.kind.label} ${r.returnNumber} · '
+                      '${r.totalQuantity} item${r.totalQuantity == 1 ? '' : 's'}'
+                      '${r.reason == null ? '' : ' · ${r.reason}'}',
+                  r.kind == ReturnKind.refund
+                      ? '- ${MoneyUtils.format(r.amountMinor, currencySymbol: currencySymbol)}'
+                      : 'credit ${MoneyUtils.format(r.amountMinor, currencySymbol: currencySymbol)}',
+                ),
               const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: sale.id == null
+                    ? null
+                    : () => _startReturn(currencySymbol),
+                icon: const Icon(Icons.assignment_return_outlined),
+                label: const Text('Return or exchange items'),
+              ),
+              const SizedBox(height: 10),
               Row(
                 children: [
                   Expanded(

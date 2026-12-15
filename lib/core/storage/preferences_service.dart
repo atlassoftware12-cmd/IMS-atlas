@@ -1,4 +1,5 @@
 import 'package:atlasims/core/utils/app_constants.dart';
+import 'package:atlasims/core/printing/receipt_paper.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -10,6 +11,9 @@ abstract final class PreferenceKeys {
   static const String taxRateBps = 'tax_rate_bps';
   static const String allowOverStockSales = 'allow_over_stock_sales';
   static const String barcodePrefix = 'barcode_prefix';
+  static const String receiptPaper = 'receipt_paper';
+  static const String lastBackupAt = 'last_backup_at';
+  static const String sampleDataLoaded = 'sample_data_loaded';
 }
 
 /// Wrapper over [SharedPreferences] for synchronous reads and safe writes.
@@ -61,4 +65,23 @@ class PreferencesService {
 
   Future<bool> setBarcodePrefix(String prefix) =>
       _prefs.setString(PreferenceKeys.barcodePrefix, prefix.trim());
+
+  ReceiptPaper getReceiptPaper() =>
+      ReceiptPaper.fromStorage(_prefs.getString(PreferenceKeys.receiptPaper));
+
+  Future<bool> setReceiptPaper(ReceiptPaper paper) =>
+      _prefs.setString(PreferenceKeys.receiptPaper, paper.name);
+
+  /// When this device last saved a backup file, or null if never.
+  DateTime? getLastBackupAt() =>
+      DateTime.tryParse(_prefs.getString(PreferenceKeys.lastBackupAt) ?? '');
+
+  Future<bool> setLastBackupAt(DateTime at) =>
+      _prefs.setString(PreferenceKeys.lastBackupAt, at.toIso8601String());
+
+  bool getSampleDataLoaded() =>
+      _prefs.getBool(PreferenceKeys.sampleDataLoaded) ?? false;
+
+  Future<bool> setSampleDataLoaded(bool loaded) =>
+      _prefs.setBool(PreferenceKeys.sampleDataLoaded, loaded);
 }

@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:atlasims/core/extension/date_extension.dart';
+import 'package:atlasims/core/printing/receipt_paper.dart';
 import 'package:atlasims/core/utils/app_constants.dart';
 import 'package:atlasims/core/utils/file_export_helper.dart';
 import 'package:atlasims/core/utils/money_utils.dart';
@@ -19,6 +20,7 @@ class InvoicePdfService {
     String? storeAddress,
     String? storePhone,
     String currencySymbol = AppConstants.defaultCurrencySymbol,
+    ReceiptPaper? paper,
   }) async {
     final doc = pw.Document(
       title: 'Invoice ${sale.invoiceNumber}',
@@ -30,8 +32,7 @@ class InvoicePdfService {
 
     doc.addPage(
       pw.Page(
-        pageFormat: PdfPageFormat.roll80,
-        margin: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+        pageFormat: (paper ?? ReceiptPaper.current).pageFormat,
         build: (context) {
           return pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.stretch,
@@ -248,6 +249,7 @@ class InvoicePdfService {
     );
     await Printing.layoutPdf(
       name: '${sale.invoiceNumber}.pdf',
+      format: ReceiptPaper.current.pageFormat,
       onLayout: (_) async => bytes,
     );
   }

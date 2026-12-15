@@ -12,6 +12,8 @@ import 'package:atlasims/features/settings/bloc/settings_event.dart';
 import 'package:atlasims/features/settings/bloc/settings_state.dart';
 import 'package:atlasims/core/theme/app_theme.dart';
 import 'package:atlasims/core/widgets/ui.dart';
+import 'package:atlasims/core/backup/backup_card.dart';
+import 'package:atlasims/core/demo/shop_tools_cards.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -132,6 +134,11 @@ class _SettingsPageState extends State<SettingsPage> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     UpdatesCard(service: sl<LicenceService>()),
+                    const SizedBox(height: AppSpace.lg),
+                    const SampleDataCard(),
+                    const BackupCard(),
+                    const SizedBox(height: AppSpace.lg),
+                    const ReceiptPrinterCard(),
                     const SizedBox(height: AppSpace.lg),
                     SectionCard(
                       title: 'Appearance',

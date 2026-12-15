@@ -4,6 +4,7 @@ import 'package:atlasims/core/licence/licence_service.dart';
 import 'package:atlasims/core/route/app_router.dart';
 import 'package:atlasims/core/theme/app_theme.dart';
 import 'package:atlasims/core/utils/app_constants.dart';
+import 'package:atlasims/core/widgets/app_restarter.dart';
 import 'package:atlasims/features/barcode/bloc/barcode_bloc.dart';
 import 'package:atlasims/features/dashboard/bloc/dashboard_bloc.dart';
 import 'package:atlasims/features/inventory/bloc/inventory_bloc.dart';
@@ -21,7 +22,7 @@ import 'package:go_router/go_router.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await configureDependencies();
-  runApp(const AtlasImsApp());
+  runApp(const AppRestarter(child: AtlasImsApp()));
 }
 
 /// Root widget for AtlasIMS (Atlas Inventory Management System).

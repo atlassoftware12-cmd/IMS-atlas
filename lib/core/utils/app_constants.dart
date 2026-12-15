@@ -6,7 +6,7 @@ abstract final class AppConstants {
 
   /// Keep in step with `version:` in pubspec.yaml. The licence server's
   /// LATEST_VERSION is compared with this to offer updates.
-  static const String appVersion = '1.1.5';
+  static const String appVersion = '1.2.0';
 
   /// AtlasIMS licence server (Cloudflare Worker in /server).
   /// Release files for in-app updates (the server can override this).
@@ -18,7 +18,7 @@ abstract final class AppConstants {
   static const String defaultStoreName = 'ATLAS STORE';
   static const String defaultCurrencySymbol = 'Rs.';
   static const String databaseName = 'atlasims.db';
-  static const int databaseVersion = 2;
+  static const int databaseVersion = 3;
 
   /// Default tax rate in basis points (e.g., 1300 = 13.00%, 0 = 0.00%).
   static const int defaultTaxRateBps = 0;

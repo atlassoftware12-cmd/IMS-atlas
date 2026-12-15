@@ -1,3 +1,4 @@
+import 'package:atlasims/core/utils/app_constants.dart';
 import 'dart:io';
 
 import 'package:atlasims/core/services/database_service.dart';
@@ -188,7 +189,7 @@ void main() {
       databasePathOverride: path,
     );
     final db2 = await v2.database;
-    expect(await db2.getVersion(), 2);
+    expect(await db2.getVersion(), AppConstants.databaseVersion);
 
     final products = await db2.query(DatabaseTables.products);
     expect(products.single['id'], productId);
