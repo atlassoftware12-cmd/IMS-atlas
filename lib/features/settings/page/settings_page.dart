@@ -14,6 +14,7 @@ import 'package:atlasims/core/theme/app_theme.dart';
 import 'package:atlasims/core/widgets/ui.dart';
 import 'package:atlasims/core/backup/backup_card.dart';
 import 'package:atlasims/core/demo/shop_tools_cards.dart';
+import 'package:atlasims/core/help/help_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -139,6 +140,8 @@ class _SettingsPageState extends State<SettingsPage> {
                     const BackupCard(),
                     const SizedBox(height: AppSpace.lg),
                     const ReceiptPrinterCard(),
+                    const SizedBox(height: AppSpace.lg),
+                    const HelpCard(),
                     const SizedBox(height: AppSpace.lg),
                     SectionCard(
                       title: 'Appearance',

@@ -85,6 +85,7 @@ class _PosPageState extends State<PosPage> {
           paymentMethod: result.paymentMethod,
           allowNegativeStock: _allowNegativeStock,
           customerName: result.customerName,
+          customerId: result.customerId,
           notes: result.notes,
         ),
       );

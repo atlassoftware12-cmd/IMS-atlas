@@ -200,6 +200,7 @@ class PosBloc extends Bloc<PosEvent, PosState> {
         paymentMethod: event.paymentMethod,
         allowNegativeStock: event.allowNegativeStock,
         customerName: event.customerName,
+        customerId: event.customerId,
         notes: event.notes,
       ),
     );

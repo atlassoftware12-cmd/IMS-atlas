@@ -39,7 +39,9 @@ class _ReturnDialogState extends State<_ReturnDialog> {
   final Map<int, int> _qty = {};
   ReturnKind _kind = ReturnKind.refund;
   late PaymentMethod _method = widget.sale.paymentMethod == PaymentMethod.credit
-      ? PaymentMethod.cash
+      ? (widget.sale.customerId != null
+          ? PaymentMethod.credit
+          : PaymentMethod.cash)
       : widget.sale.paymentMethod;
   bool _restock = true;
   bool _loading = true;
@@ -154,8 +156,16 @@ class _ReturnDialogState extends State<_ReturnDialog> {
                                 const InputDecoration(labelText: 'Refund paid by'),
                             items: [
                               for (final m in PaymentMethod.values)
-                                if (m != PaymentMethod.credit)
-                                  DropdownMenuItem(value: m, child: Text(m.label)),
+                                if (m != PaymentMethod.credit ||
+                                    widget.sale.customerId != null)
+                                  DropdownMenuItem(
+                                    value: m,
+                                    child: Text(
+                                      m == PaymentMethod.credit
+                                          ? 'Take off what they owe (udharo)'
+                                          : m.label,
+                                    ),
+                                  ),
                             ],
                             onChanged: (m) =>
                                 setState(() => _method = m ?? _method),

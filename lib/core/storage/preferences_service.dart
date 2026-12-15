@@ -14,6 +14,8 @@ abstract final class PreferenceKeys {
   static const String receiptPaper = 'receipt_paper';
   static const String lastBackupAt = 'last_backup_at';
   static const String sampleDataLoaded = 'sample_data_loaded';
+  static const String showNepaliDate = 'show_nepali_date';
+  static const String supportPhone = 'support_phone';
 }
 
 /// Wrapper over [SharedPreferences] for synchronous reads and safe writes.
@@ -84,4 +86,11 @@ class PreferencesService {
 
   Future<bool> setSampleDataLoaded(bool loaded) =>
       _prefs.setBool(PreferenceKeys.sampleDataLoaded, loaded);
+
+  /// Show Bikram Sambat dates on receipts and reports. On by default.
+  bool getShowNepaliDate() =>
+      _prefs.getBool(PreferenceKeys.showNepaliDate) ?? true;
+
+  Future<bool> setShowNepaliDate(bool show) =>
+      _prefs.setBool(PreferenceKeys.showNepaliDate, show);
 }

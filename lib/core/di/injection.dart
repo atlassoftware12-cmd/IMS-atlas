@@ -20,6 +20,8 @@ import 'package:atlasims/features/product/bloc/product_bloc.dart';
 import 'package:atlasims/features/product/repositories/product_local_data_source.dart';
 import 'package:atlasims/features/product/repositories/product_repository.dart';
 import 'package:atlasims/features/returns/returns_service.dart';
+import 'package:atlasims/features/customers/customers_service.dart';
+import 'package:atlasims/features/purchases/purchases_service.dart';
 import 'package:atlasims/core/backup/backup_service.dart';
 import 'package:atlasims/core/demo/sample_data_service.dart';
 import 'package:atlasims/features/reports/daily_report.dart';
@@ -133,6 +135,8 @@ Future<void> configureDependencies({
   sl.registerLazySingleton<SalesRepository>(() => SalesRepositoryImpl(sl()));
   sl.registerFactory<SalesBloc>(() => SalesBloc(salesRepository: sl()));
   sl.registerLazySingleton<ReturnsService>(() => ReturnsService(sl()));
+  sl.registerLazySingleton<CustomersService>(() => CustomersService(sl()));
+  sl.registerLazySingleton<PurchasesService>(() => PurchasesService(sl()));
   sl.registerLazySingleton<BackupService>(() => BackupService(sl(), sl()));
   sl.registerLazySingleton<SampleDataService>(
     () => SampleDataService(sl(), sl(), sl(), sl()),

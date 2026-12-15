@@ -85,6 +85,7 @@ class SaleModel extends Equatable {
     required this.paymentMethod,
     required this.totalItems,
     this.customerName,
+    this.customerId,
     this.notes,
     required this.createdAt,
     this.items = const [],
@@ -102,6 +103,7 @@ class SaleModel extends Equatable {
   final PaymentMethod paymentMethod;
   final int totalItems;
   final String? customerName;
+  final int? customerId;
   final String? notes;
   final String createdAt;
   final List<SaleItemModel> items;
@@ -123,6 +125,7 @@ class SaleModel extends Equatable {
       paymentMethod: PaymentMethod.fromStorage(map['payment_method'] as String),
       totalItems: (map['total_items'] as num).toInt(),
       customerName: map['customer_name'] as String?,
+      customerId: map['customer_id'] as int?,
       notes: map['notes'] as String?,
       createdAt: map['created_at'] as String,
       items: items,
@@ -143,6 +146,7 @@ class SaleModel extends Equatable {
         paymentMethod,
         totalItems,
         customerName,
+        customerId,
         notes,
         createdAt,
         items,
@@ -159,6 +163,7 @@ class CheckoutRequest extends Equatable {
     required this.paymentMethod,
     required this.allowNegativeStock,
     this.customerName,
+    this.customerId,
     this.notes,
   });
 
@@ -169,10 +174,12 @@ class CheckoutRequest extends Equatable {
   final PaymentMethod paymentMethod;
   final bool allowNegativeStock;
   final String? customerName;
+  final int? customerId;
   final String? notes;
 
   @override
   List<Object?> get props => [
+        customerId,
         items,
         discountMinor,
         taxRateBps,

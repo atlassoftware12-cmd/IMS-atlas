@@ -285,7 +285,93 @@ class DatabaseService {
       _migrations = {
     2: _migrateV2AllowNegativeStock,
     3: _migrateV3Returns,
+    4: _migrateV4CustomersSuppliers,
   };
+
+  /// v4: customers with a credit (udharo) ledger, suppliers and purchases.
+  static Future<void> _migrateV4CustomersSuppliers(DatabaseExecutor db) async {
+    for (final t in [DatabaseTables.customers, DatabaseTables.suppliers]) {
+      await db.execute('''
+        CREATE TABLE $t (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          name TEXT NOT NULL,
+          phone TEXT,
+          address TEXT,
+          notes TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )
+      ''');
+      await db.execute('CREATE INDEX idx_${t}_name ON $t(name COLLATE NOCASE)');
+    }
+    await db.execute(
+      'ALTER TABLE ${DatabaseTables.sales} ADD COLUMN customer_id INTEGER '
+      'REFERENCES ${DatabaseTables.customers}(id) ON DELETE SET NULL',
+    );
+    await db.execute(
+      'CREATE INDEX idx_sales_customer_id ON ${DatabaseTables.sales}(customer_id)',
+    );
+    await db.execute('''
+      CREATE TABLE ${DatabaseTables.customerPayments} (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        customer_id INTEGER NOT NULL REFERENCES ${DatabaseTables.customers}(id) ON DELETE CASCADE,
+        amount_minor INTEGER NOT NULL CHECK (amount_minor > 0),
+        method TEXT NOT NULL DEFAULT 'cash',
+        note TEXT,
+        created_at TEXT NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX idx_customer_payments_customer '
+      'ON ${DatabaseTables.customerPayments}(customer_id, created_at)',
+    );
+    await db.execute('''
+      CREATE TABLE ${DatabaseTables.purchases} (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        supplier_id INTEGER REFERENCES ${DatabaseTables.suppliers}(id) ON DELETE SET NULL,
+        supplier_name TEXT,
+        bill_number TEXT,
+        total_minor INTEGER NOT NULL CHECK (total_minor >= 0),
+        paid_minor INTEGER NOT NULL DEFAULT 0 CHECK (paid_minor >= 0),
+        total_items INTEGER NOT NULL DEFAULT 0,
+        notes TEXT,
+        created_at TEXT NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX idx_purchases_created_at '
+      'ON ${DatabaseTables.purchases}(created_at DESC)',
+    );
+    await db.execute(
+      'CREATE INDEX idx_purchases_supplier '
+      'ON ${DatabaseTables.purchases}(supplier_id)',
+    );
+    await db.execute('''
+      CREATE TABLE ${DatabaseTables.purchaseItems} (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        purchase_id INTEGER NOT NULL REFERENCES ${DatabaseTables.purchases}(id) ON DELETE CASCADE,
+        product_id INTEGER REFERENCES ${DatabaseTables.products}(id) ON DELETE SET NULL,
+        product_name TEXT NOT NULL,
+        quantity INTEGER NOT NULL CHECK (quantity > 0),
+        unit_cost_minor INTEGER NOT NULL CHECK (unit_cost_minor >= 0),
+        line_total_minor INTEGER NOT NULL CHECK (line_total_minor >= 0)
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX idx_purchase_items_purchase '
+      'ON ${DatabaseTables.purchaseItems}(purchase_id)',
+    );
+    await db.execute('''
+      CREATE TABLE ${DatabaseTables.supplierPayments} (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        supplier_id INTEGER NOT NULL REFERENCES ${DatabaseTables.suppliers}(id) ON DELETE CASCADE,
+        amount_minor INTEGER NOT NULL CHECK (amount_minor > 0),
+        method TEXT NOT NULL DEFAULT 'cash',
+        note TEXT,
+        created_at TEXT NOT NULL
+      )
+    ''');
+  }
 
   /// v3: returns, refunds and exchanges against a sale.
   static Future<void> _migrateV3Returns(DatabaseExecutor db) async {

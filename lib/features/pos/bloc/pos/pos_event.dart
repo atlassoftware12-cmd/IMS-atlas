@@ -107,6 +107,7 @@ final class PosCheckoutEvent extends PosEvent {
     required this.paymentMethod,
     required this.allowNegativeStock,
     this.customerName,
+    this.customerId,
     this.notes,
   });
 
@@ -114,10 +115,12 @@ final class PosCheckoutEvent extends PosEvent {
   final PaymentMethod paymentMethod;
   final bool allowNegativeStock;
   final String? customerName;
+  final int? customerId;
   final String? notes;
 
   @override
   List<Object?> get props => [
+        customerId,
         paidMinor,
         paymentMethod,
         allowNegativeStock,

@@ -45,6 +45,7 @@ function licenceOf(c, env) {
     update_url: env.UPDATE_URL,
     update_note: env.UPDATE_NOTE || "",
     download_base: env.DOWNLOAD_BASE,
+    support_phone: env.SUPPORT_PHONE || "",
   };
 }
 

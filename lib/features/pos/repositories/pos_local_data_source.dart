@@ -30,6 +30,12 @@ class PosLocalDataSourceImpl implements PosLocalDataSource {
     if (request.taxRateBps < 0) {
       throw const ValidationException('Tax rate cannot be negative.');
     }
+    if (request.paymentMethod == PaymentMethod.credit &&
+        request.customerId == null) {
+      throw const ValidationException(
+        'Choose the customer for a credit (udharo) sale.',
+      );
+    }
 
     try {
       return await _databaseService.runInTransaction((txn) async {
@@ -136,6 +142,7 @@ class PosLocalDataSourceImpl implements PosLocalDataSource {
           'payment_method': request.paymentMethod.name,
           'total_items': totalItems,
           'customer_name': _cleanNullable(request.customerName),
+          'customer_id': request.customerId,
           'notes': _cleanNullable(request.notes),
           'created_at': nowIso,
         });
@@ -203,6 +210,7 @@ class PosLocalDataSourceImpl implements PosLocalDataSource {
           paymentMethod: request.paymentMethod,
           totalItems: totalItems,
           customerName: _cleanNullable(request.customerName),
+          customerId: request.customerId,
           notes: _cleanNullable(request.notes),
           createdAt: nowIso,
           items: savedItems,

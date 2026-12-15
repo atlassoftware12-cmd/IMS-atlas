@@ -1,6 +1,6 @@
+import 'package:atlasims/core/utils/nepali_date.dart';
 import 'package:atlasims/core/di/injection.dart';
 import 'package:atlasims/core/extension/context_extension.dart';
-import 'package:atlasims/core/extension/date_extension.dart';
 import 'package:atlasims/core/theme/app_typography.dart';
 import 'package:atlasims/core/utils/app_constants.dart';
 import 'package:atlasims/core/utils/money_utils.dart';
@@ -89,8 +89,10 @@ class _SaleDetailSheetState extends State<_SaleDetailSheet> {
     final currencySymbol =
         settings?.currencySymbol ?? AppConstants.defaultCurrencySymbol;
     final pdfService = sl<InvoicePdfService>();
-    final dateText =
-        DateTime.tryParse(sale.createdAt)?.formattedDateTime ?? sale.createdAt;
+    final parsed = DateTime.tryParse(sale.createdAt);
+    final dateText = parsed == null
+        ? sale.createdAt
+        : NepaliDate.both(parsed, withTime: true);
 
     return DraggableScrollableSheet(
       expand: false,

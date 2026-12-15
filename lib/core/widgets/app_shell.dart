@@ -109,13 +109,27 @@ class AppShell extends StatefulWidget {
       selectedIcon: Icons.settings_rounded,
       branchIndex: 6,
     ),
+    NavDestinationItem(
+      label: 'Customers',
+      shortLabel: 'Customers',
+      icon: Icons.people_outline_rounded,
+      selectedIcon: Icons.people_rounded,
+      branchIndex: 7,
+    ),
+    NavDestinationItem(
+      label: 'Purchases',
+      shortLabel: 'Purchases',
+      icon: Icons.local_shipping_outlined,
+      selectedIcon: Icons.local_shipping_rounded,
+      branchIndex: 8,
+    ),
   ];
 
   /// Sidebar grouping: (group label, branch indexes). Settings sits apart.
   static const List<(String?, List<int>)> _groups = [
     (null, [0]),
-    ('Sell', [1, 5]),
-    ('Stock', [2, 4, 3]),
+    ('Sell', [1, 5, 7]),
+    ('Stock', [2, 4, 8, 3]),
   ];
   static const int _settingsBranch = 6;
 

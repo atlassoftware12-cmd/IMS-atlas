@@ -27,6 +27,7 @@ class Licence {
     this.updateUrl,
     this.updateNote,
     this.downloadBase = AppConstants.downloadBase,
+    this.supportPhone,
   });
 
   factory Licence.fromJson(Map<String, dynamic> j) => Licence(
@@ -46,6 +47,9 @@ class Licence {
     updateUrl: j['update_url'] as String?,
     updateNote: j['update_note'] as String?,
     downloadBase: j['download_base'] as String? ?? AppConstants.downloadBase,
+    supportPhone: (j['support_phone'] as String?)?.trim().isEmpty ?? true
+        ? null
+        : (j['support_phone'] as String).trim(),
   );
 
   final String email;
@@ -67,6 +71,9 @@ class Licence {
   /// Folder URL holding the release files (see `updateAssetName`).
   final String downloadBase;
 
+  /// Support WhatsApp/phone number, set on the licence server.
+  final String? supportPhone;
+
   bool get isTrial => plan != 'paid';
 
   Map<String, dynamic> toJson() => {
@@ -84,6 +91,7 @@ class Licence {
     'update_url': updateUrl,
     'update_note': updateNote,
     'download_base': downloadBase,
+    'support_phone': supportPhone,
   };
 }
 

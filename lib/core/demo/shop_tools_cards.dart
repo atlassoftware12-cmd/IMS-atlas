@@ -18,6 +18,7 @@ class ReceiptPrinterCard extends StatefulWidget {
 class _ReceiptPrinterCardState extends State<ReceiptPrinterCard> {
   final _prefs = sl<PreferencesService>();
   late ReceiptPaper _paper = _prefs.getReceiptPaper();
+  late bool _bs = _prefs.getShowNepaliDate();
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +49,16 @@ class _ReceiptPrinterCardState extends State<ReceiptPrinterCard> {
                   ),
               ],
             ),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _bs,
+            onChanged: (v) {
+              setState(() => _bs = v);
+              _prefs.setShowNepaliDate(v);
+            },
+            title: const Text('Show Nepali date (BS)'),
+            subtitle: const Text('Miti on receipts, statements and reports'),
           ),
           const SizedBox(height: 4),
           Text(

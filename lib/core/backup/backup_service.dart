@@ -44,11 +44,17 @@ class BackupService {
     DatabaseTables.settings,
     DatabaseTables.categories,
     DatabaseTables.products,
+    DatabaseTables.customers,
+    DatabaseTables.suppliers,
     DatabaseTables.sales,
     DatabaseTables.saleItems,
     DatabaseTables.stockMovements,
     DatabaseTables.saleReturns,
     DatabaseTables.saleReturnItems,
+    DatabaseTables.customerPayments,
+    DatabaseTables.purchases,
+    DatabaseTables.purchaseItems,
+    DatabaseTables.supplierPayments,
   ];
 
   /// Suggested file name, e.g. AtlasIMS-backup-2026-12-15.json

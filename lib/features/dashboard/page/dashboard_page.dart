@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:atlasims/core/utils/nepali_date.dart';
 import 'package:atlasims/core/route/app_routes.dart';
 import 'package:atlasims/core/theme/app_colors.dart';
 import 'package:atlasims/core/theme/app_theme.dart';
@@ -62,7 +63,8 @@ class _DashboardPageState extends State<DashboardPage> {
       appBar: ModuleAppBar(
         title: 'Dashboard',
         subtitle:
-            '${_greeting()} · ${DateFormat('EEEE, d MMMM').format(DateTime.now())}',
+            '${_greeting()} · ${DateFormat('EEEE, d MMMM').format(DateTime.now())}'
+            '${NepaliDate.enabled ? ' · ${NepaliDate.bsLong(DateTime.now())}' : ''}',
         actions: [
           IconButton(
             tooltip: 'Refresh',

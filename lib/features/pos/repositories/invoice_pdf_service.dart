@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:atlasims/core/utils/nepali_date.dart';
 import 'package:atlasims/core/extension/date_extension.dart';
 import 'package:atlasims/core/printing/receipt_paper.dart';
 import 'package:atlasims/core/utils/app_constants.dart';
@@ -70,6 +71,11 @@ class InvoicePdfService {
                 'Date: $timestamp',
                 style: const pw.TextStyle(fontSize: 8),
               ),
+              if (NepaliDate.enabled && DateTime.tryParse(sale.createdAt) != null)
+                pw.Text(
+                  'Miti: ${NepaliDate.bs(DateTime.parse(sale.createdAt))}',
+                  style: const pw.TextStyle(fontSize: 8),
+                ),
               if (sale.customerName != null)
                 pw.Text(
                   'Customer: ${sale.customerName}',

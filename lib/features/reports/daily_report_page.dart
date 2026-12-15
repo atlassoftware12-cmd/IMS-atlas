@@ -7,6 +7,7 @@ import 'package:atlasims/core/theme/app_theme.dart';
 import 'package:atlasims/core/theme/app_typography.dart';
 import 'package:atlasims/core/utils/app_constants.dart';
 import 'package:atlasims/core/utils/money_utils.dart';
+import 'package:atlasims/core/utils/nepali_date.dart';
 import 'package:atlasims/core/widgets/ui.dart';
 import 'package:atlasims/features/pos/model/sale_model.dart';
 import 'package:atlasims/features/reports/daily_report.dart';
@@ -150,8 +151,8 @@ class _DailyReportPageState extends State<DailyReportPage> {
                               icon: const Icon(Icons.event_outlined, size: 18),
                               label: Text(
                                 today
-                                    ? 'Today · ${_day.formattedDate}'
-                                    : _day.formattedDate,
+                                    ? 'Today · ${NepaliDate.both(_day)}'
+                                    : NepaliDate.both(_day),
                               ),
                             ),
                           ),
@@ -252,8 +253,17 @@ class _DailyReportPageState extends State<DailyReportPage> {
                                   onChanged: (_) => setInner(() {}),
                                 ),
                                 const SizedBox(height: AppSpace.sm),
-                                _row(context, 'Cash in from sales',
-                                    money(r.cashExpectedMinor)),
+                                if (r.collectionsMinor > 0)
+                                  _row(context, 'Udharo collected',
+                                      money(r.collectionsMinor),
+                                      note: r.collectionsByMethod.entries
+                                          .map((e) =>
+                                              '${e.key.label} ${money(e.value)}')
+                                          .join(', ')),
+                                _row(context, 'Cash in today',
+                                    money(r.cashExpectedMinor),
+                                    note: 'Cash sales and udharo collected, '
+                                        'minus cash refunds'),
                                 _row(context, 'Should be in drawer',
                                     money(expected),
                                     strong: true),

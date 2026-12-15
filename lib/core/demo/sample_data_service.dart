@@ -1,7 +1,9 @@
 import 'package:atlasims/core/services/database_service.dart';
 import 'package:atlasims/core/services/database_tables.dart';
 import 'package:atlasims/core/storage/preferences_service.dart';
+import 'package:atlasims/features/customers/customers_service.dart';
 import 'package:atlasims/features/pos/model/cart_item_model.dart';
+import 'package:atlasims/features/purchases/purchases_service.dart';
 import 'package:atlasims/features/pos/model/sale_model.dart';
 import 'package:atlasims/features/pos/repositories/pos_local_data_source.dart';
 import 'package:atlasims/features/product/model/product_model.dart';
@@ -118,6 +120,65 @@ class SampleDataService {
       );
     }
 
+    // Udharo: two customers with credit bills, one part paid back.
+    final customers = CustomersService(_db);
+    final sita = await customers.save(const PartyModel(
+      name: 'Sita Gurung',
+      phone: '9800000001',
+      notes: _note,
+    ));
+    final ram = await customers.save(const PartyModel(
+      name: 'Ram Thapa',
+      phone: '9800000002',
+      notes: _note,
+    ));
+    final sampleSales = await db.query(
+      DatabaseTables.sales,
+      columns: ['id'],
+      where: 'notes = ?',
+      whereArgs: [_note],
+      orderBy: 'id ASC',
+    );
+    for (final (i, row) in sampleSales.indexed) {
+      if (i % 4 != 0) continue;
+      await db.update(
+        DatabaseTables.sales,
+        {
+          'payment_method': 'credit',
+          'paid_minor': 0,
+          'change_minor': 0,
+          'customer_id': i % 8 == 0 ? sita.id : ram.id,
+          'customer_name': i % 8 == 0 ? sita.name : ram.name,
+        },
+        where: 'id = ?',
+        whereArgs: [row['id']],
+      );
+    }
+    await customers.recordPayment(
+      customerId: sita.id!,
+      amountMinor: 20000,
+      note: _note,
+    );
+
+    // A supplier delivery, half paid.
+    final purchases = PurchasesService(_db);
+    final supplier = await purchases.saveSupplier(const PartyModel(
+      name: 'Himal Traders',
+      phone: '9800000003',
+      notes: _note,
+    ));
+    await purchases.createPurchase(
+      supplier: supplier,
+      billNumber: 'HT-1042',
+      lines: [
+        (product: created[0], quantity: 24, unitCostMinor: 6000),
+        (product: created[1], quantity: 60, unitCostMinor: 1800),
+      ],
+      paidMinor: 100000,
+      notes: _note,
+      at: DateTime.now().subtract(const Duration(days: 3)),
+    );
+
     // Put stock back to the listed numbers (some low, one out).
     for (var i = 0; i < created.length; i++) {
       await db.update(
@@ -143,6 +204,13 @@ class SampleDataService {
         where: 'sku LIKE ?',
         whereArgs: ['$_skuPrefix%'],
       );
+      for (final t in [
+        DatabaseTables.purchases,
+        DatabaseTables.customers,
+        DatabaseTables.suppliers,
+      ]) {
+        await txn.delete(t, where: 'notes = ?', whereArgs: [_note]);
+      }
     });
     await _prefs.setSampleDataLoaded(false);
   }

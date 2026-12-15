@@ -5,6 +5,7 @@ import 'package:atlasims/core/services/database_tables.dart';
 import 'package:atlasims/core/printing/receipt_paper.dart';
 import 'package:atlasims/core/extension/date_extension.dart';
 import 'package:atlasims/core/utils/money_utils.dart';
+import 'package:atlasims/core/utils/nepali_date.dart';
 import 'package:atlasims/features/pos/model/sale_model.dart';
 import 'package:atlasims/features/returns/returns_service.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -24,6 +25,7 @@ class DailyReport {
     required this.exchangeCount,
     required this.exchangeCreditMinor,
     required this.returns,
+    this.collectionsByMethod = const {},
   });
 
   final DateTime day;
@@ -41,6 +43,12 @@ class DailyReport {
   final int exchangeCreditMinor;
   final List<SaleReturnModel> returns;
 
+  /// Udharo payments customers made today, by method.
+  final Map<PaymentMethod, int> collectionsByMethod;
+
+  int get collectionsMinor =>
+      collectionsByMethod.values.fold(0, (s, v) => s + v);
+
   int get refundsMinor => refundsByMethod.values.fold(0, (s, v) => s + v);
   int get netMinor => grossMinor - refundsMinor;
 
@@ -50,7 +58,9 @@ class DailyReport {
 
   /// Cash taken today minus cash given back: should be in the drawer on
   /// top of the opening float.
-  int get cashExpectedMinor => netFor(PaymentMethod.cash);
+  int get cashExpectedMinor =>
+      netFor(PaymentMethod.cash) +
+      (collectionsByMethod[PaymentMethod.cash] ?? 0);
 }
 
 class DailyReportService {
@@ -117,7 +127,25 @@ class DailyReportService {
       exchangeCount: exchangeCount,
       exchangeCreditMinor: exchangeCredit,
       returns: returns,
+      collectionsByMethod: await _collections(db, args),
     );
+  }
+
+  Future<Map<PaymentMethod, int>> _collections(
+    dynamic db,
+    List<Object?> args,
+  ) async {
+    final rows = await db.rawQuery('''
+      SELECT method, SUM(amount_minor) AS total
+      FROM ${DatabaseTables.customerPayments}
+      WHERE created_at >= ? AND created_at < ?
+      GROUP BY method
+    ''', args) as List<Map<String, Object?>>;
+    return {
+      for (final r in rows)
+        PaymentMethod.fromStorage(r['method']! as String):
+            (r['total']! as num).toInt(),
+    };
   }
 
   /// Printable closing slip on the shop's receipt paper.
@@ -156,7 +184,7 @@ class DailyReportService {
               style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold),
             ),
             pw.Text(
-              'DAY CLOSING - ${r.day.formattedDate}',
+              'DAY CLOSING - ${NepaliDate.both(r.day)}',
               textAlign: pw.TextAlign.center,
               style: bold,
             ),
@@ -193,7 +221,9 @@ class DailyReportService {
             pw.Divider(thickness: 0.6),
             if (openingCashMinor != null)
               row('Opening cash', money(openingCashMinor)),
-            row('Cash in from sales', money(r.cashExpectedMinor)),
+            if (r.collectionsMinor > 0)
+              row('Udharo collected', money(r.collectionsMinor)),
+            row('Cash in today', money(r.cashExpectedMinor)),
             row('Cash expected in drawer', money(expected), strong: true),
             if (countedCashMinor != null) ...[
               row('Cash counted', money(countedCashMinor)),

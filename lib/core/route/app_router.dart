@@ -1,3 +1,5 @@
+import 'package:atlasims/features/customers/customers_page.dart';
+import 'package:atlasims/features/purchases/purchases_page.dart';
 import 'package:atlasims/core/pages/not_found_page.dart';
 import 'package:atlasims/core/route/app_routes.dart';
 import 'package:atlasims/core/widgets/app_shell.dart';
@@ -130,6 +132,24 @@ abstract final class AppRouter {
                   path: AppRoutes.settings,
                   name: 'settings',
                   builder: (context, state) => const SettingsPage(),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: AppRoutes.customers,
+                  name: 'customers',
+                  builder: (context, state) => const CustomersPage(),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: AppRoutes.purchases,
+                  name: 'purchases',
+                  builder: (context, state) => const PurchasesPage(),
                 ),
               ],
             ),

@@ -1,4 +1,8 @@
+import 'package:atlasims/core/di/injection.dart';
+import 'package:atlasims/core/extension/context_extension.dart';
 import 'package:atlasims/core/theme/app_colors.dart';
+import 'package:atlasims/features/customers/customer_picker_field.dart';
+import 'package:atlasims/features/customers/customers_service.dart';
 import 'package:atlasims/core/theme/app_theme.dart';
 import 'package:atlasims/core/theme/app_typography.dart';
 import 'package:atlasims/core/utils/money_utils.dart';
@@ -10,12 +14,14 @@ class CheckoutDialogResult {
     required this.paidMinor,
     required this.paymentMethod,
     this.customerName,
+    this.customerId,
     this.notes,
   });
 
   final int paidMinor;
   final PaymentMethod paymentMethod;
   final String? customerName;
+  final int? customerId;
   final String? notes;
 }
 
@@ -51,8 +57,46 @@ class _PosCheckoutDialogState extends State<_PosCheckoutDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _paidController;
   final _customerController = TextEditingController();
+  final _phoneController = TextEditingController();
   final _notesController = TextEditingController();
   PaymentMethod _paymentMethod = PaymentMethod.cash;
+  PartyModel? _customer;
+  bool _saving = false;
+
+  bool get _credit => _paymentMethod == PaymentMethod.credit;
+  bool get _newCustomer =>
+      _customer == null && _customerController.text.trim().isNotEmpty;
+
+  Future<void> _complete() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    var customer = _customer;
+    final typed = _customerController.text.trim();
+    if (customer == null && _credit && typed.isNotEmpty) {
+      setState(() => _saving = true);
+      try {
+        customer = await sl<CustomersService>().save(
+          PartyModel(name: typed, phone: _phoneController.text),
+        );
+      } catch (e) {
+        if (!mounted) return;
+        setState(() => _saving = false);
+        context.showErrorSnackBar('Could not add customer: $e');
+        return;
+      }
+    }
+    if (!mounted) return;
+    Navigator.of(context).pop(
+      CheckoutDialogResult(
+        paidMinor: _paidMinor,
+        paymentMethod: _paymentMethod,
+        customerName: customer?.name ?? (typed.isEmpty ? null : typed),
+        customerId: customer?.id,
+        notes: _notesController.text.trim().isEmpty
+            ? null
+            : _notesController.text.trim(),
+      ),
+    );
+  }
 
   @override
   void initState() {
@@ -66,6 +110,7 @@ class _PosCheckoutDialogState extends State<_PosCheckoutDialog> {
   void dispose() {
     _paidController.dispose();
     _customerController.dispose();
+    _phoneController.dispose();
     _notesController.dispose();
     super.dispose();
   }
@@ -141,7 +186,15 @@ class _PosCheckoutDialogState extends State<_PosCheckoutDialog> {
                   ],
                   selected: {_paymentMethod},
                   onSelectionChanged: (value) {
+                    final wasCredit = _credit;
                     setState(() => _paymentMethod = value.first);
+                    // Udharo: nothing paid now by default. Back from
+                    // credit: assume the full amount again.
+                    if (_credit != wasCredit) {
+                      _paidController.text = MoneyUtils.toMajorUnits(
+                        _credit ? 0 : widget.grandTotalMinor,
+                      ).toString();
+                    }
                     _formKey.currentState?.validate();
                   },
                 ),
@@ -152,7 +205,13 @@ class _PosCheckoutDialogState extends State<_PosCheckoutDialog> {
                     decimal: true,
                   ),
                   decoration: InputDecoration(
-                    labelText: 'Amount received (${widget.currencySymbol})',
+                    labelText: _credit
+                        ? 'Paid now (${widget.currencySymbol})'
+                        : 'Amount received (${widget.currencySymbol})',
+                    helperText: _credit
+                        ? 'The rest goes on the customer\'s account '
+                            '(${MoneyUtils.format((widget.grandTotalMinor - _paidMinor).clamp(0, widget.grandTotalMinor), currencySymbol: widget.currencySymbol)})'
+                        : null,
                   ),
                   onChanged: (_) => setState(() {}),
                   validator: (value) {
@@ -208,12 +267,22 @@ class _PosCheckoutDialogState extends State<_PosCheckoutDialog> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                TextFormField(
+                CustomerPickerField(
                   controller: _customerController,
-                  decoration: const InputDecoration(
-                    labelText: 'Customer name (optional)',
-                  ),
+                  required: _credit,
+                  selected: _customer,
+                  onSelected: (c) => setState(() => _customer = c),
                 ),
+                if (_credit && _newCustomer) ...[
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: _phoneController,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(
+                      labelText: 'Phone (new customer, optional)',
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 10),
                 TextFormField(
                   controller: _notesController,
@@ -236,22 +305,7 @@ class _PosCheckoutDialogState extends State<_PosCheckoutDialog> {
             backgroundColor: theme.colorScheme.secondary,
             foregroundColor: theme.colorScheme.onSecondary,
           ),
-          onPressed: () {
-            if (_formKey.currentState?.validate() ?? false) {
-              Navigator.of(context).pop(
-                CheckoutDialogResult(
-                  paidMinor: _paidMinor,
-                  paymentMethod: _paymentMethod,
-                  customerName: _customerController.text.trim().isEmpty
-                      ? null
-                      : _customerController.text.trim(),
-                  notes: _notesController.text.trim().isEmpty
-                      ? null
-                      : _notesController.text.trim(),
-                ),
-              );
-            }
-          },
+          onPressed: _saving ? null : _complete,
           child: const Text('Complete sale'),
         ),
       ],
