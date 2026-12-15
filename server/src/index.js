@@ -104,16 +104,38 @@ async function sha(s) {
   return new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
 }
 async function isAdmin(req, env) {
-  if (!env.ADMIN_PASSWORD) return false;
   const given = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-  const [a, b] = await Promise.all([sha(given), sha(env.ADMIN_PASSWORD)]);
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
-  return diff === 0;
+  if (!given) return false;
+  if (env.ADMIN_PASSWORD) {
+    const [a, b] = await Promise.all([sha(given), sha(env.ADMIN_PASSWORD)]);
+    let diff = 0;
+    for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+    if (diff === 0) return true;
+  }
+  return siteAdmin(given, env);
+}
+
+// The company website's admin (Supabase login) may manage licences too,
+// but only for the emails listed in ADMIN_EMAILS.
+async function siteAdmin(token, env) {
+  if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY || !env.ADMIN_EMAILS) return false;
+  if (token.split(".").length !== 3) return false; // not a login token
+  try {
+    const r = await fetch(`${env.SUPABASE_URL}/auth/v1/user`, {
+      headers: { apikey: env.SUPABASE_ANON_KEY, Authorization: `Bearer ${token}` },
+    });
+    if (!r.ok) return false;
+    const user = await r.json();
+    const email = String(user.email || "").toLowerCase();
+    const allowed = env.ADMIN_EMAILS.toLowerCase().split(",").map((e) => e.trim());
+    return email !== "" && allowed.includes(email);
+  } catch {
+    return false;
+  }
 }
 
 async function admin(req, env, path) {
-  if (!(await isAdmin(req, env))) return fail(401, "Wrong password.");
+  if (!(await isAdmin(req, env))) return fail(401, "Not allowed. Wrong password, or this account is not a licence admin.");
   const now = Date.now();
 
   if (req.method === "GET" && path === "/v1/admin/customers") {
